@@ -12,7 +12,7 @@ URL = "http://localhost:8765/index.html"
 
 with sync_playwright() as p:
     b = p.chromium.launch(channel="chrome", headless=True)
-    pg = b.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1.5, color_scheme="light")
+    pg = b.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1.5, color_scheme="light", reduced_motion="reduce")
     pg.goto(URL, wait_until="networkidle")
     pg.wait_for_timeout(2500)
 

@@ -19,7 +19,7 @@
    earlier years); last clear reading drier than the nowcast model's 80 % range for the time of year.
 Out: dashboard/data/impact.json
 """
-import sys, json, math, pathlib, pickle, urllib.request, datetime as dt
+import sys, json, math, pathlib, pickle, time, urllib.request, datetime as dt
 import numpy as np
 from scipy import stats
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -262,13 +262,24 @@ def main():
     log(f"alerts: {len(alerts)}")
 
     # ---- fire ----
-    try:
-        fire = fire_weather()
-        log(f"fire weather today: FWI {fire['today']['fwi']} ({fire['today']['class']}), "
-            f"7-day peak {fire['peak7']['fwi']} on {fire['peak7']['d']}")
-    except Exception as e:
-        log(f"fire weather failed: {e}")
-        fire = None
+    fire = None
+    for attempt in range(4):  # Open-Meteo sometimes times out from cloud runners: retry, then keep the last good reading
+        try:
+            fire = fire_weather()
+            log(f"fire weather today: FWI {fire['today']['fwi']} ({fire['today']['class']}), "
+                f"7-day peak {fire['peak7']['fwi']} on {fire['peak7']['d']}")
+            break
+        except Exception as e:
+            log(f"fire weather attempt {attempt + 1} failed: {e}")
+            time.sleep(10 * (attempt + 1))
+    if fire is None:
+        try:
+            fire = json.load(open(ROOT / "dashboard/data/impact.json")).get("fire")
+            if fire:
+                fire["stale"] = True
+                log("fire weather: kept the previous reading")
+        except Exception:
+            pass
     fuel = sorted(((b, ys[max(ys)]["bare"]) for b, ys in summer["bogs"].items()), key=lambda x: -x[1])
     out = {"carbon": carbon, "trends": trends, "trend_counts": cnt, "alerts": alerts, "fire": fire,
            "fuel": [{"bog": b, "bare": round(v, 3)} for b, v in fuel], "updated": dt.date.today().isoformat()}

@@ -220,11 +220,140 @@ table.ef th:first-child,table.ef td:first-child{text-align:left}
 .dl{display:inline-flex;align-items:center;gap:8px;margin-top:18px;min-height:44px;border-radius:10px;background:var(--peat);color:#fff;padding:0 16px;font-weight:600;text-decoration:none}
 :root[data-theme=dark] .dl{background:#f3ede6;color:#1d1611}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .dl{background:#f3ede6;color:#1d1611}}
+
+/* ================= motion, graphics and sound ================= */
+[hidden]{display:none!important}
+.card svg text,#chart text{stroke:none;paint-order:normal}
+/* hero: living flow-field canvas, grain, aurora glow */
+.hero{position:relative;isolation:isolate;overflow:hidden}
+#flow{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:.9}
+.hero::before{content:"";position:absolute;inset:-20%;z-index:-2;background:
+  radial-gradient(40% 35% at 18% 30%,#2f8fe033,transparent 70%),
+  radial-gradient(35% 30% at 70% 80%,#8db83b26,transparent 70%),
+  radial-gradient(30% 30% at 45% 10%,#c26a2e2e,transparent 70%);animation:aurora 22s ease-in-out infinite alternate}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.18;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+@keyframes aurora{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(4%,-3%) rotate(4deg)}100%{transform:translate(-3%,4%) rotate(-3deg)}}
+.hero .wrap>div:first-child>*{animation:rise 1s cubic-bezier(.2,.7,.2,1) backwards}
+.hero .wrap>div:first-child>:nth-child(2){animation-delay:.08s}.hero .wrap>div:first-child>:nth-child(3){animation-delay:.18s}
+.hero .wrap>div:first-child>:nth-child(4){animation-delay:.3s}.hero .wrap>div:first-child>:nth-child(5){animation-delay:.42s}.hero .wrap>div:first-child>:nth-child(6){animation-delay:.52s}
+.mapcard{animation:rise 1.2s .15s cubic-bezier(.2,.7,.2,1) backwards;box-shadow:0 30px 80px #000a,0 0 0 1px #ffffff14,0 0 80px -20px #2f8fe066}
+@keyframes rise{from{opacity:0;transform:translateY(28px)}}
+h1 .w{display:inline-block;animation:word .9s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--i)*55ms + .1s)}
+@keyframes word{from{opacity:0;transform:translateY(.45em) rotate(2deg);filter:blur(6px)}}
+h1 .glow{background:linear-gradient(90deg,#7cc4ff,#b9e08a,#7cc4ff);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:word .9s cubic-bezier(.2,.7,.2,1) backwards,sheen 6s linear infinite;animation-delay:calc(var(--i)*55ms + .1s),0s}
+@keyframes sheen{to{background-position:-200% 0}}
+.fig{position:relative;transition:background .3s}
+.fig:hover{background:#33271f}
+.fig.key b{text-shadow:0 0 24px #2f8fe099}
+.fig.co2 b{text-shadow:0 0 24px #8db83b66}
+.tourbtn{position:relative;overflow:hidden;background:linear-gradient(135deg,#2f8fe0,#1e5ac8);border-color:#7cc4ff66;box-shadow:0 8px 30px -8px #2f8fe0aa}
+.tourbtn:hover{background:linear-gradient(135deg,#3d9cf0,#2466d8)}
+.tourbtn::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#fff6 50%,transparent 65%);transform:translateX(-100%);animation:shine 3.6s 1.5s ease-in-out infinite}
+@keyframes shine{40%,100%{transform:translateX(100%)}}
+.herobtns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sndbtn{margin-top:18px;min-height:44px;border-radius:999px;border:1px solid #6b5a4c;background:#2a2019cc;color:#f3ede6;padding:0 16px;cursor:pointer;font-weight:600;display:inline-flex;gap:8px;align-items:center}
+.sndbtn:hover{background:#3a2e25}
+.sndbtn .eq{display:inline-flex;gap:2px;align-items:flex-end;height:14px}
+.sndbtn .eq i{width:3px;height:4px;background:currentColor;border-radius:1px}
+.sndbtn[aria-pressed=true] .eq i{animation:eq 1s ease-in-out infinite}
+.sndbtn[aria-pressed=true] .eq i:nth-child(2){animation-delay:-.3s}.sndbtn[aria-pressed=true] .eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+
+/* map: satellite scan sweep, outline draw-in, timelapse crossfade */
+#tcg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+#tcg.fade{animation:fadeout .7s ease forwards}
+@keyframes fadeout{from{opacity:1}to{opacity:0}}
+.scan{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.scan::before{content:"";position:absolute;top:0;bottom:0;left:0;width:22%;transform:translateX(-120%);
+  background:linear-gradient(90deg,transparent,#7cc4ff10 60%,#7cc4ff55 96%,#e6f4ff 100%);mix-blend-mode:screen}
+.scan::after{content:"";position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,#7cc4ff0c 0 1px,transparent 1px 4px)}
+.scan.go::before{animation:sweep 1.5s cubic-bezier(.5,0,.3,1)}
+.scan.go::after{animation:scanlines 1.5s ease}
+@keyframes sweep{to{transform:translateX(560%)}}
+@keyframes scanlines{30%{opacity:1}100%{opacity:0}}
+.scanlabel{position:absolute;right:66px;top:14px;z-index:3;font:600 11px/1 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#bfe3ff;background:#0d1a26cc;border:1px solid #7cc4ff55;border-radius:999px;padding:6px 10px;opacity:0;pointer-events:none}
+.scan.go+.scanlabel{animation:lbl 1.7s ease}
+@keyframes lbl{10%,75%{opacity:1}}
+svg.intro .bog{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.2s cubic-bezier(.6,.1,.2,1) forwards;animation-delay:calc(var(--i,0)*40ms + .5s)}
+svg .bog.sel{filter:drop-shadow(0 0 6px #ffd166)}
+svg .bog.ping{animation:ping .9s ease-out}
+@keyframes ping{0%{fill-opacity:.55;fill:#ffd166}100%{fill-opacity:.12}}
+.seg button{transition:background .25s,color .25s,transform .15s}
+.seg button:active{transform:scale(.96)}
+.play{box-shadow:0 0 0 0 #2f8fe099;transition:transform .15s}
+.play:hover{transform:scale(1.06)}
+.play[aria-label^=Pause]{animation:pulse 1.6s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #2f8fe0aa}100%{box-shadow:0 0 0 16px #2f8fe000}}
+
+/* sticky glass navigation with scroll progress */
+.topnav{position:fixed;top:0;left:0;right:0;z-index:50;transform:translateY(-110%);transition:transform .45s cubic-bezier(.2,.7,.2,1);
+  background:#1d1611c4;-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid #ffffff14;color:#f3ede6}
+.topnav.on{transform:none}
+.topnav .in2{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px);display:flex;align-items:center;gap:18px;height:56px}
+.topnav b{font:650 18px Fraunces,Georgia,serif;white-space:nowrap}
+.topnav nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
+.topnav nav a{flex:none;white-space:nowrap;text-decoration:none;font-size:14px;color:#cfc4b8;padding:8px 10px;border-radius:8px;transition:background .2s,color .2s}
+.topnav nav a:hover{background:#ffffff12;color:#fff}
+.topnav nav a.act{color:#fff;background:#2f8fe055}
+.topnav .snd2{border:0;background:#ffffff12;color:#fff;border-radius:8px;min-width:40px;min-height:36px;cursor:pointer}
+.prog{position:absolute;left:0;bottom:-1px;height:2px;width:100%;transform-origin:0 50%;transform:scaleX(var(--p,0));background:linear-gradient(90deg,#c26a2e,#8db83b,#2f8fe0,#7cc4ff)}
+@media(max-width:960px){.topnav b{display:none}.topnav nav{margin-left:0}}
+.topnav b,.topnav .snd2{flex:none}
+
+/* scroll reveal */
+.rv{opacity:0;transform:translateY(30px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
+.rv.in{opacity:1;transform:none}
+h2.rv{transform:translateY(20px);filter:blur(4px);transition-property:opacity,transform,filter}
+h2.rv.in{filter:none}
+.rv:not(.in) :is(.draw,.grow,.growx,.pop,.fadein){animation-play-state:paused!important}
+
+/* chart animations */
+.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.8s cubic-bezier(.6,.1,.2,1) forwards;animation-delay:var(--dl,.2s)}
+@keyframes draw{to{stroke-dashoffset:0}}
+.grow{transform-box:fill-box;transform-origin:50% 100%;animation:growy .9s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:var(--dl,0s)}
+@keyframes growy{from{transform:scaleY(0)}}
+.growx{animation:growx 1.2s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:var(--dl,.15s)}
+.growx.neg{animation-name:growxn}
+@keyframes growx{from{clip-path:inset(0 100% 0 0)}}
+@keyframes growxn{from{clip-path:inset(0 0 0 100%)}}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .5s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:var(--dl,0s)}
+@keyframes pop{from{transform:scale(0);opacity:0}}
+.fadein{animation:fadein 1.2s ease backwards;animation-delay:var(--dl,.6s)}
+@keyframes fadein{from{opacity:0}}
+.nowdot{fill:var(--wet);stroke:var(--bg);stroke-width:2}
+.nowring{fill:none;stroke:var(--wet);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:ring 2s ease-out infinite}
+.rank.anim .div i{animation:growx 1s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--i,0)*25ms)}
+.rank.anim .div i.neg{animation-name:growxn}
+
+/* cards: lift and cursor spotlight */
+.card,.panel,.detail{position:relative}
+.card:not(.rv),.panel:not(.rv){transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s,border-color .35s}
+.card,.panel{background-image:radial-gradient(420px circle at var(--mx,-999px) var(--my,-999px),#2f8fe01c,transparent 45%)}
+.card:hover,.panel:hover{transform:translateY(-4px);box-shadow:0 18px 40px -18px #1d161155;border-color:#2f8fe055}
+.dot{box-shadow:0 0 0 0 #2fbf71aa;animation:live 2s ease-out infinite}
+@keyframes live{to{box-shadow:0 0 0 8px #2fbf7100}}
+.steps div{transition:border-color .4s}
+.steps div:hover{border-color:var(--wet)}
+.ev tbody tr{transition:background .2s}
+.ev tbody tr:hover{background:var(--panel)}
+
+@media(prefers-reduced-motion:reduce){
+  #flow,.hero::before{display:none}
+  .rv{opacity:1;transform:none;filter:none;transition:none}
+  *,*::before,*::after{animation:none!important}
+  .draw,svg.intro .bog{stroke-dasharray:none;stroke-dashoffset:0}
+  .card:hover,.panel:hover{transform:none}
+}
 </style>
 </head>
 <body>
+<div class="topnav" id="topnav"><div class="in2"><b>Edenderry Bog Watch</b>
+  <nav aria-label="Sections"><a href="#top">Map</a><a href="#live">Right now</a><a href="#bogs">Bogs</a><a href="#impact">Impact</a><a href="#trust">Ground truth</a><a href="#evidence">Evidence</a><a href="#method">Method</a></nav>
+  <button class="snd2" id="snd2" aria-pressed="false" aria-label="Turn sound on">🔈</button></div><div class="prog" id="prog"></div></div>
 
-<header class="band hero">
+<header class="band hero" id="top">
+  <canvas id="flow" aria-hidden="true"></canvas>
   <div class="wrap">
     <div>
       <p class="place">Edenderry, Co. Offaly · Sentinel-2 satellite, 2018 to now</p>
@@ -232,18 +361,20 @@ table.ef th:first-child,table.ef td:first-child{text-align:left}
       <p class="lede" id="lede">Bord na Móna stopped milling peat here in 2020 and is rewetting the cutaway bogs. Every clear satellite pass since 2018 shows whether each bog is getting wetter, greener and less bare.</p>
       <div class="figs" id="figs"></div>
       <div class="legend" id="legend"></div>
-      <button class="tourbtn" id="tourbtn">▶&nbsp; Take the one-minute tour</button>
+      <div class="herobtns"><button class="tourbtn" id="tourbtn">▶&nbsp; Take the one-minute tour</button><button class="sndbtn" id="snd" aria-pressed="false"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="sndl">Sound off</span></button></div>
     </div>
     <div class="mapcard">
       <div class="map" id="map" aria-label="Satellite map of the bogs around Edenderry. Drag to pan, scroll or use the buttons to zoom.">
         <div class="loading" id="loading">Loading satellite images…</div>
         <div class="stage" id="stage">
           <img id="tc" alt="">
+          <img id="tcg" alt="">
           <img id="swp" alt="">
           <img id="wet" alt="">
           <svg id="svg" aria-hidden="true"></svg>
         </div>
         <div class="swipe" id="swipe" hidden><div class="bar" id="swbar"></div><button class="knob" id="knob" aria-label="Drag or use arrow keys to compare the two years">⟷</button><span class="sl" id="swl"></span><span class="sr" id="swr"></span></div>
+        <div class="scan" id="scan"></div><div class="scanlabel" id="scanlabel">Sentinel-2 pass</div>
         <div class="tour" id="tour" hidden role="dialog" aria-label="Guided tour"></div>
         <div class="stamp" id="stamp"></div>
         <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zre" aria-label="Reset view">⤢</button></div>
@@ -288,7 +419,7 @@ table.ef th:first-child,table.ef td:first-child{text-align:left}
     <div class="ex">
       <div>
         <input class="search" id="q" type="search" placeholder="Search bogs or nearby towns" aria-label="Search bogs">
-        <ul class="rank" id="rank"></ul>
+        <ul class="rank anim" id="rank"></ul>
       </div>
       <div class="detail" id="detail" aria-live="polite"></div>
     </div>
@@ -378,6 +509,193 @@ table.ef th:first-child,table.ef td:first-child{text-align:left}
 </footer>
 
 <script>
+/* ================= effects: motion, graphics and synthesised sound ================= */
+window.fx = (() => {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const q = id => document.getElementById(id);
+  if (!reduced) document.documentElement.style.scrollBehavior = 'smooth';
+
+  /* ---- hero flow field: moisture drifting over peat ---- */
+  (() => {
+    const cv = q('flow'); if (!cv || reduced) return;
+    const hero = cv.parentElement, c = cv.getContext('2d');
+    const cols = ['#7cc4ff', '#7cc4ff', '#b9e08a', '#d9a66b', '#4fa3ff'];
+    let w = 0, h = 0, dpr = 1, ps = [], run = false, t = 0, mx = -1e4, my = -1e4;
+    const spawn = p => { p.x = Math.random() * w; p.y = Math.random() * h; p.a = 0; p.l = 120 + Math.random() * 260; p.c = Math.random() * cols.length | 0; return p; };
+    const size = () => {
+      const r = hero.getBoundingClientRect(); dpr = Math.min(1.5, devicePixelRatio || 1);
+      w = r.width; h = r.height; cv.width = w * dpr; cv.height = h * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.min(1100, Math.round(w * h / 1100));
+      ps = Array.from({length: n}, () => spawn({}));
+      c.fillStyle = '#1d1611'; c.fillRect(0, 0, w, h);
+    };
+    const field = (x, y) => (Math.sin(x * .0021 + t * .00011) + Math.sin(y * .0027 - t * .00009) + Math.sin((x + y) * .0013 + t * .00007)) * 1.15;
+    const frame = now => {
+      if (!run) return; t = now;
+      c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(29,22,17,.075)'; c.fillRect(0, 0, w, h);
+      c.globalCompositeOperation = 'lighter'; c.lineWidth = 1.1;
+      const paths = cols.map(() => new Path2D());
+      for (const p of ps) {
+        let a = field(p.x, p.y), vx = Math.cos(a) * 1.05, vy = Math.sin(a) * 1.05;
+        const dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy;
+        if (d2 < 26000) { const f = (1 - d2 / 26000) * 2.4; vx += -dy / 160 * f + dx / 300 * f; vy += dx / 160 * f + dy / 300 * f; }
+        const ox = p.x, oy = p.y; p.x += vx; p.y += vy; p.a++;
+        if (p.a > p.l || p.x < -5 || p.x > w + 5 || p.y < -5 || p.y > h + 5) { spawn(p); continue; }
+        const P = paths[p.c]; P.moveTo(ox, oy); P.lineTo(p.x, p.y);
+      }
+      paths.forEach((P, i) => { c.strokeStyle = cols[i] + '40'; c.stroke(P); });
+      requestAnimationFrame(frame);
+    };
+    const go = on => { if (on && !run) { run = true; requestAnimationFrame(frame); } else if (!on) run = false; };
+    let vis = true;
+    new IntersectionObserver(([e]) => { vis = e.isIntersecting; go(vis && !document.hidden); }).observe(hero);
+    document.addEventListener('visibilitychange', () => go(vis && !document.hidden));
+    hero.addEventListener('pointermove', e => { const r = hero.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; });
+    hero.addEventListener('pointerleave', () => { mx = my = -1e4; });
+    new ResizeObserver(size).observe(hero); size();
+  })();
+
+  /* ---- synthesised sound (Web Audio, nothing downloaded), off until the visitor turns it on ---- */
+  let ac = null, master = null, amb = null, on = false;
+  const env = (g, t0, a, peak, d) => { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d); };
+  const tone = (type, f0, f1, dur, peak, delay = 0) => {
+    const t0 = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t0); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur * .6);
+    env(g, t0, .008, peak, dur); o.connect(g).connect(master); o.start(t0); o.stop(t0 + dur + .05);
+  };
+  const noiseBuf = sec => { const b = ac.createBuffer(1, ac.sampleRate * sec, ac.sampleRate), d = b.getChannelData(0); let last = 0; for (let i = 0; i < d.length; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; } return b; };
+  const sfx = {
+    click: () => tone('sine', 1250, 900, .07, .08),
+    tick: () => tone('triangle', 1900, 1500, .05, .045),
+    drop: () => { tone('sine', 320, 1150, .16, .22); tone('sine', 900, 2200, .08, .05, .06); },
+    chime: () => { tone('sine', 659, 0, 1.1, .09); tone('sine', 988, 0, 1.3, .06, .09); tone('sine', 1319, 0, 1.4, .035, .18); },
+    whoosh: () => {
+      const t0 = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = noiseBuf(1.6); f.type = 'bandpass'; f.Q.value = 1.4;
+      f.frequency.setValueAtTime(260, t0); f.frequency.exponentialRampToValueAtTime(3200, t0 + .8); f.frequency.exponentialRampToValueAtTime(900, t0 + 1.5);
+      env(g, t0, .35, .22, 1.1); s.connect(f).connect(g).connect(master); s.start(t0);
+    }
+  };
+  const bird = () => {
+    if (!on) return;
+    const t0 = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), v = ac.createOscillator(), vg = ac.createGain(), p = ac.createStereoPanner();
+    const base = 1500 + Math.random() * 900;
+    o.frequency.setValueAtTime(base, t0); o.frequency.exponentialRampToValueAtTime(base * 1.35, t0 + .35); o.frequency.exponentialRampToValueAtTime(base * .9, t0 + .9);
+    v.frequency.value = 22; vg.gain.value = 35; v.connect(vg).connect(o.frequency);
+    p.pan.value = Math.random() * 1.6 - .8;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(.025, t0 + .12); g.gain.setValueAtTime(.025, t0 + .7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1);
+    o.connect(g).connect(p).connect(master); o.start(t0); v.start(t0); o.stop(t0 + 1.05); v.stop(t0 + 1.05);
+    amb.bt = setTimeout(bird, 5000 + Math.random() * 11000);
+  };
+  const ambient = () => {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();
+    s.buffer = noiseBuf(8); s.loop = true; f.type = 'lowpass'; f.frequency.value = 420; g.gain.value = .05;
+    l.frequency.value = .07; lg.gain.value = 260; l.connect(lg).connect(f.frequency);
+    s.connect(f).connect(g).connect(master); s.start(); l.start();
+    amb = {s, l}; amb.bt = setTimeout(bird, 2500);
+  };
+  const setSound = v => {
+    on = v;
+    if (on) {
+      if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .9; master.connect(ac.destination); ambient(); }
+      ac.resume(); clearTimeout(amb.bt); amb.bt = setTimeout(bird, 1500); sfx.chime();
+    } else if (ac) { clearTimeout(amb?.bt); ac.suspend(); }
+    ['snd', 'snd2'].forEach(id => { const b = q(id); if (!b) return; b.setAttribute('aria-pressed', on); });
+    if (q('sndl')) q('sndl').textContent = on ? 'Sound on' : 'Sound off';
+    if (q('snd2')) { q('snd2').textContent = on ? '🔊' : '🔈'; q('snd2').setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on'); }
+  };
+  ['snd', 'snd2'].forEach(id => q(id)?.addEventListener('click', () => setSound(!on)));
+  const snd = name => { if (on && ac && sfx[name]) try { sfx[name](); } catch (e) {} };
+
+  /* ---- sticky nav and scroll progress ---- */
+  const nav = q('topnav');
+  if (nav) {
+    let pend = false;
+    const upd = () => { pend = false; const hero = q('top'); nav.classList.toggle('on', scrollY > (hero?.offsetHeight || 600) * .55); const max = document.documentElement.scrollHeight - innerHeight; q('prog').style.setProperty('--p', max > 0 ? scrollY / max : 0); };
+    addEventListener('scroll', () => { if (!pend) { pend = true; requestAnimationFrame(upd); } }, {passive: true}); upd();
+    const links = [...nav.querySelectorAll('nav a')];
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('act', a.getAttribute('href') === '#' + e.target.id)); }), {rootMargin: '-45% 0px -50% 0px'});
+    links.forEach(a => { const s = document.querySelector(a.getAttribute('href')); if (s) io.observe(s); a.addEventListener('click', () => snd('click')); });
+  }
+
+  /* ---- cursor spotlight on cards ---- */
+  let sp = null;
+  document.addEventListener('pointermove', e => {
+    const el = e.target.closest?.('.card,.panel'); if (!el) return;
+    if (sp) return; sp = requestAnimationFrame(() => { sp = null; const r = el.getBoundingClientRect(); el.style.setProperty('--mx', e.clientX - r.left + 'px'); el.style.setProperty('--my', e.clientY - r.top + 'px'); });
+  }, {passive: true});
+
+  /* ---- count numbers up from zero ---- */
+  const NUM = /\d[\d,]*(?:\.\d+)?/g;
+  const count = root => {
+    if (reduced || !root) return;
+    const els = root.matches?.('.v,.big,.fig b') ? [root] : [...root.querySelectorAll('.v,.big,.fig b')];
+    els.forEach(el => {
+      if (el.dataset.counted) return; el.dataset.counted = 1;
+      const nodes = [...el.childNodes].filter(n => n.nodeType === 3 && /\d/.test(n.nodeValue));
+      if (!nodes.length) return;
+      const orig = nodes.map(n => n.nodeValue), t0 = performance.now(), dur = 1500;
+      const step = now => {
+        const k = Math.min(1, (now - t0) / dur), e = k === 1 ? 1 : 1 - Math.pow(2, -10 * k);
+        nodes.forEach((n, i) => {
+          n.nodeValue = k === 1 ? orig[i] : orig[i].replace(NUM, m => {
+            const dec = (m.split('.')[1] || '').length, v = parseFloat(m.replace(/,/g, '')) * e;
+            return v.toLocaleString('en-IE', {minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: m.includes(',')});
+          });
+        });
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  };
+
+  /* ---- headline words rise in; numbers glow ---- */
+  const words = el => {
+    if (reduced || !el) return;
+    el.innerHTML = el.textContent.split(' ').map((w, i) => `<span class="w${/\d/.test(w) ? ' glow' : ''}" style="--i:${i}">${w.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]))}</span>`).join(' ');
+  };
+
+  /* ---- satellite scan across the map ---- */
+  const sweep = (label = 'Sentinel-2 pass') => {
+    if (reduced) return; const s = q('scan'); if (!s) return;
+    q('scanlabel').textContent = label; s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); snd('whoosh');
+  };
+
+  /* ---- crossfade timelapse frames ---- */
+  const fade = src => {
+    const tc = q('tc'), g = q('tcg'); if (!tc) return;
+    const abs = new URL(src, location.href).href;
+    if (tc.src === abs) return;
+    if (!reduced && tc.src && g) { g.src = tc.src; g.classList.remove('fade'); void g.offsetWidth; g.classList.add('fade'); }
+    tc.src = src;
+  };
+
+  /* ---- scroll reveal ---- */
+  const reveal = () => {
+    const sel = 'section .wrap>h2,section .wrap>.lede,section .wrap>h3,.card,.panel,.ex,.val,.steps>div,.cols>*,.ev,.dl,footer .wrap';
+    const els = [...document.querySelectorAll(sel)].filter(el => !el.closest('.hero') && !el.hidden);
+    if (reduced) return;
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return; const el = e.target; io.unobserve(el);
+      el.classList.add('in'); count(el);
+      setTimeout(() => { el.classList.remove('rv', 'in'); el.querySelectorAll('.anim').forEach(x => x.classList.remove('anim')); }, 2600);
+    }), {threshold: .08, rootMargin: '0px 0px -6% 0px'});
+    els.forEach(el => {
+      const sib = [...el.parentElement.children].filter(x => els.includes(x));
+      el.style.setProperty('--d', Math.min(5, sib.indexOf(el)) * 90 + 'ms');
+      el.classList.add('rv'); io.observe(el);
+    });
+  };
+
+  const start = () => {
+    words(q('title')); count(q('figs')); reveal();
+    const svg = q('svg');
+    if (svg && !reduced) { svg.classList.add('intro'); setTimeout(() => svg.classList.remove('intro'), 4500); setTimeout(() => sweep(), 700); }
+  };
+  return {start, sweep, fade, count, snd, reduced};
+})();
+</script>
+<script>
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -439,7 +757,7 @@ Promise.all(['data/mapgeo.json','data/frames.json','data/summer.json','data/seri
     const roads = geo.roads.map(r => `<path class="road${/motorway|trunk|primary/.test(r.r) ? ' big' : ''}" vector-effect="non-scaling-stroke" d="${r.d}"/>`).join('');
     const rivers = geo.rivers.map(d => `<path class="river" vector-effect="non-scaling-stroke" d="${d}"/>`).join('');
     const canal = geo.canal.map(d => `<path class="canal" vector-effect="non-scaling-stroke" d="${d}"/>`).join('');
-    const bogp = bogs.map(b => `<path class="bog" data-id="${esc(b.id)}" vector-effect="non-scaling-stroke" fill-rule="evenodd" d="${b.path}"/>`).join('');
+    const bogp = bogs.map((b, i) => `<path class="bog" data-id="${esc(b.id)}" pathLength="1" style="--i:${i}" vector-effect="non-scaling-stroke" fill-rule="evenodd" d="${b.path}"/>`).join('');
     const places = geo.places.filter(p => p.name !== 'Edenderry').map(p => `<text class="${p.town ? 'town' : ''}" x="${p.x}" y="${p.y}" text-anchor="middle">${esc(p.name)}</text>`).join('');
     const [ex, ey] = geo.edenderry;
     const gauges = (geo.gauges || []).map(g => `<circle class="ring" cx="${g.x}" cy="${g.y}" r="16"/><circle class="gauge" vector-effect="non-scaling-stroke" cx="${g.x}" cy="${g.y}" r="9"/>`).join('');
@@ -469,7 +787,7 @@ Promise.all(['data/mapgeo.json','data/frames.json','data/summer.json','data/seri
       : st.map((k, i) => `<span>${i % (st.length > 7 && innerWidth < 500 ? 2 : 1) ? '' : esc(label(k))}</span>`).join('');
     const k = st[idx];
     const tcf = layer === 'tc' ? tcFrames.find(f => f.key === k) : layer === 'swipe' ? swB : (tcFrames.find(f => f.key === String(k)) || tcFrames[tcFrames.length - 1]);
-    if (tcf) $('tc').src = tcf.src;
+    if (tcf) fx.fade(tcf.src);
     $('wet').style.opacity = layer === 'wet' || layer === 'chg' ? 1 : 0;
     if (layer === 'wet') $('wet').src = `img/wet_${k}.png`;
     if (layer === 'chg') $('wet').src = 'img/wet_change.png';
@@ -498,7 +816,7 @@ Promise.all(['data/mapgeo.json','data/frames.json','data/summer.json','data/seri
     ['tc', 'wet', 'chg', 'swipe', 'now'].forEach(l => $('l-' + l).setAttribute('aria-pressed', l === layer));
     placeSwipe();
   }
-  const setLayer = l => { layer = l; idx = l === 'wet' ? wetYears.length - 1 : l === 'tc' ? tcFrames.length - 1 : l === 'now' ? todayI : 0; stopPlay(); render(); };
+  const setLayer = (l, quiet) => { if (!quiet && l !== layer) fx.sweep({tc: 'Sentinel-2 pass', wet: 'Wetness index', chg: 'Change since ' + base, swipe: 'Before / after', now: 'Model estimate'}[l]); fx.snd('click'); layer = l; idx = l === 'wet' ? wetYears.length - 1 : l === 'tc' ? tcFrames.length - 1 : l === 'now' ? todayI : 0; stopPlay(); render(); };
   $('l-tc').onclick = () => setLayer('tc'); $('l-wet').onclick = () => setLayer('wet'); $('l-chg').onclick = () => setLayer('chg');
   $('l-swipe').onclick = () => setLayer('swipe'); $('l-now').onclick = () => setLayer('now');
   // before/after handle: swX is the handle's position as a share of the visible map width
@@ -524,7 +842,7 @@ Promise.all(['data/mapgeo.json','data/frames.json','data/summer.json','data/seri
     if (layer === 'chg') setLayer('wet');
     const n = stops().length; if (idx >= n - 1) idx = -1;
     $('play').textContent = '❚❚'; $('play').setAttribute('aria-label', 'Pause timelapse');
-    const stepf = () => { idx++; if (idx >= stops().length) { idx = stops().length - 1; render(); return stopPlay(); } render(); };
+    const stepf = () => { fx.snd('tick'); idx++; if (idx >= stops().length) { idx = stops().length - 1; render(); return stopPlay(); } render(); };
     stepf(); timer = setInterval(stepf, matchMedia('(prefers-reduced-motion: reduce)').matches ? 2200 : 1100);
   };
   idx = tcFrames.length - 1; render();
@@ -573,11 +891,11 @@ Promise.all(['data/mapgeo.json','data/frames.json','data/summer.json','data/seri
     if (!pts || pts.length < 2) return '';
     const v = pts.map(p => p[1]), lo = Math.min(...v), hi = Math.max(...v), n = v.length;
     const xy = v.map((y, i) => `${(i / (n - 1) * 300).toFixed(1)},${(60 - (y - lo) / ((hi - lo) || 1) * 54 - 3).toFixed(1)}`);
-    return `<svg viewBox="0 0 300 64" preserveAspectRatio="none">${area ? `<path d="M0,64L${xy.join('L')}L300,64Z" fill="${color}" fill-opacity=".15"/>` : ''}<polyline points="${xy.join(' ')}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+    return `<svg viewBox="0 0 300 64" preserveAspectRatio="none">${area ? `<path class="fadein" style="--dl:.9s" d="M0,64L${xy.join('L')}L300,64Z" fill="${color}" fill-opacity=".15"/>` : ''}<polyline class="draw" pathLength="1" points="${xy.join(' ')}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
   };
   const bars = (vals, color) => {
     if (!vals || !vals.length) return ''; const hi = Math.max(1, ...vals), w = 300 / vals.length;
-    return `<svg viewBox="0 0 300 64" preserveAspectRatio="none">${vals.map((v, i) => `<rect x="${(i * w + .5).toFixed(1)}" y="${(64 - v / hi * 60).toFixed(1)}" width="${(w - 1).toFixed(1)}" height="${(v / hi * 60).toFixed(1)}" fill="${color}"/>`).join('')}</svg>`;
+    return `<svg viewBox="0 0 300 64" preserveAspectRatio="none">${vals.map((v, i) => `<rect class="grow" style="--dl:${(i * 12).toFixed(0)}ms" x="${(i * w + .5).toFixed(1)}" y="${(64 - v / hi * 60).toFixed(1)}" width="${(w - 1).toFixed(1)}" height="${(v / hi * 60).toFixed(1)}" fill="${color}"/>`).join('')}</svg>`;
   };
   if (live) {
     const when = new Date(live.fetched.replace('Z', ':00Z'));
@@ -614,9 +932,9 @@ Promise.all(['data/mapgeo.json','data/frames.json','data/summer.json','data/seri
   let sel = null;
   function list() {
     const q = $('q').value.trim().toLowerCase();
-    $('rank').innerHTML = sorted.filter(b => !q || (b.name + ' ' + b.near + ' ' + (b.also || []).join(' ')).toLowerCase().includes(q)).map(b => {
+    $('rank').innerHTML = sorted.filter(b => !q || (b.name + ' ' + b.near + ' ' + (b.also || []).join(' ')).toLowerCase().includes(q)).map((b, ri) => {
       const w = b.d == null ? 0 : Math.abs(b.d) / maxD * 50;
-      const bar = b.d == null ? '' : `<i style="${b.d >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%;background:${b.d >= 0 ? 'var(--wet)' : 'var(--dry)'}"></i>`;
+      const bar = b.d == null ? '' : `<i class="${b.d < 0 ? 'neg' : ''}" style="--i:${Math.min(40, ri)};${b.d >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%;background:${b.d >= 0 ? 'var(--wet)' : 'var(--dry)'}"></i>`;
       return `<li><button data-id="${esc(b.id)}" aria-current="${b.id === sel}"><span class="n">${esc(b.name)}<small>${fmt(b.area_ha)} ha · ${esc(b.km)} km away</small></span><span class="div" title="${b.d == null ? 'no data' : fmt(b.d, 3)}">${bar}</span></button></li>`;
     }).join('') || '<li style="padding:14px 6px;color:var(--dim)">No bog matches that search.</li>';
   }
@@ -625,6 +943,7 @@ Promise.all(['data/mapgeo.json','data/frames.json','data/summer.json','data/seri
 
   function select(id, fromMap) {
     sel = id; const b = bogs.find(x => x.id === id); if (!b) return;
+    if (fx.started) { fx.snd('drop'); const pp = svg.querySelector(`.bog[data-id="${CSS.escape(id)}"]`); if (pp) { pp.classList.remove('ping'); void pp.getBoundingClientRect(); pp.classList.add('ping'); setTimeout(() => pp.classList.remove('ping'), 950); } }
     svg.querySelectorAll('.bog').forEach(p => p.classList.toggle('sel', p.dataset.id === id));
     list();
     const pct = v => v == null ? '–' : fmt(v * 100, 1) + '%';
@@ -685,11 +1004,11 @@ Promise.all(['data/mapgeo.json','data/frames.json','data/summer.json','data/seri
     for (let v = Math.ceil(lo * 10) / 10; v <= hi; v += 0.1) g += `<line x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, 1)}</text>`;
     for (let y = 2018; y <= +last; y++) { const x = X(`${y}-01-01`); g += `<line x1="${x}" x2="${x}" y1="${T}" y2="${h - B}" stroke="var(--line)"/><text x="${X(y + '-07-01')}" y="${h - 8}" text-anchor="middle">${innerWidth < 520 ? "'" + String(y).slice(2) : y}</text>`; }
     const rmax = Math.max(1, ...Object.values(rainM)), bw = Math.max(1, (w - L - R) / ((+last - 2017) * 12) - 1);
-    Object.entries(rainM).forEach(([m, v]) => { if (m < '2018') return; const hh = v / rmax * (rainH - 6); g += `<rect x="${X(m) - bw / 2}" y="${h - B - hh}" width="${bw}" height="${hh}" fill="#7cc4ff" fill-opacity=".55"/>`; });
-    s.d.forEach((d, i) => { const summerP = /-0[5-9]-/.test(d); g += `<circle cx="${X(d)}" cy="${Y(vals[i])}" r="${summerP ? 3 : 2.2}" fill="${summerP ? 'var(--wet)' : 'var(--dim)'}" fill-opacity="${summerP ? .9 : .4}"/>`; });
+    Object.entries(rainM).forEach(([m, v], ri) => { if (m < '2018') return; const hh = v / rmax * (rainH - 6); g += `<rect class="grow" style="--dl:${(ri * 6).toFixed(0)}ms" x="${X(m) - bw / 2}" y="${h - B - hh}" width="${bw}" height="${hh}" fill="#7cc4ff" fill-opacity=".55"/>`; });
+    s.d.forEach((d, i) => { const summerP = /-0[5-9]-/.test(d); g += `<circle class="pop" style="--dl:${Math.min(1200, i * 3)}ms" cx="${X(d)}" cy="${Y(vals[i])}" r="${summerP ? 3 : 2.2}" fill="${summerP ? 'var(--wet)' : 'var(--dim)'}" fill-opacity="${summerP ? .9 : .4}"/>`; });
     const ys = Object.entries(b.s).sort();
-    if (ys.length > 1) g += `<polyline fill="none" stroke="var(--ink)" stroke-width="2.5" points="${ys.map(([y, v]) => `${X(y + '-07-15')},${Y(v.ndmi)}`).join(' ')}"/>`;
-    ys.forEach(([y, v]) => g += `<circle cx="${X(y + '-07-15')}" cy="${Y(v.ndmi)}" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`);
+    if (ys.length > 1) g += `<polyline class="draw" pathLength="1" style="--dl:.9s" fill="none" stroke="var(--ink)" stroke-width="2.5" points="${ys.map(([y, v]) => `${X(y + '-07-15')},${Y(v.ndmi)}`).join(' ')}"/>`;
+    ys.forEach(([y, v], yi) => g += `<circle class="pop" style="--dl:${1100 + yi * 160}ms" cx="${X(y + '-07-15')}" cy="${Y(v.ndmi)}" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`);
     g += `<text x="${L}" y="${T - 2}" style="font-weight:600">wetness (NDMI)</text>`;
     el.innerHTML = g;
   }
@@ -707,7 +1026,7 @@ Promise.all(['data/mapgeo.json','data/frames.json','data/summer.json','data/seri
   if (val?.classes?.length) {
     const vs = val.classes.map(c => c.ndmi), lo = Math.min(...vs) - 0.05, hi = Math.max(...vs);
     const col = ['#7a4a2a', '#a8703f', '#c4965c', '#8db83b', '#3f8f4f', '#2f8fe0'];
-    $('vbars').innerHTML = val.classes.map((c, i) => `<div class="vrow"><span>${esc(c.ecotope)}</span><span class="bar" style="width:${((c.ndmi - lo) / (hi - lo) * 100).toFixed(1)}%;background:${col[i] || '#888'}"></span><b>${c.ndmi > 0 ? '+' : ''}${fmt(c.ndmi, 2)}</b></div>`).join('');
+    $('vbars').innerHTML = val.classes.map((c, i) => `<div class="vrow"><span>${esc(c.ecotope)}</span><span class="bar growx" style="--dl:${i * 120 + 200}ms;width:${((c.ndmi - lo) / (hi - lo) * 100).toFixed(1)}%;background:${col[i] || '#888'}"></span><b>${c.ndmi > 0 ? '+' : ''}${fmt(c.ndmi, 2)}</b></div>`).join('');
     const core = val.classes.filter(c => c.ecotope !== 'Open water');
     const top = core.reduce((a, c) => c.ndmi > a.ndmi ? c : a, core[0]);
     const rest = core.filter(c => c !== top), gap = top.ndmi - Math.max(...rest.map(c => c.ndmi));
@@ -738,11 +1057,12 @@ Promise.all(['data/mapgeo.json','data/frames.json','data/summer.json','data/seri
     }
     const rain = rec.map(r => [r[0], r[2]]).concat(rv.rain_ahead || []);
     const rmax = Math.max(1, ...rain.map(r => r[1])), bw = Math.max(1, (W2 - L - R) / ((t1 - t0) / 3600000));
-    rain.forEach(([s, v]) => { if (!v) return; const hh = v / rmax * (RH - 6); g += `<rect x="${X(s) - bw / 2}" y="${H2 - B - hh}" width="${bw}" height="${hh}" fill="#7cc4ff" fill-opacity="${t(s) > tn ? .5 : .9}"/>`; });
+    rain.forEach(([s, v], ri) => { if (!v) return; const hh = v / rmax * (RH - 6); g += `<rect class="grow" style="--dl:${(ri * 4).toFixed(0)}ms" x="${X(s) - bw / 2}" y="${H2 - B - hh}" width="${bw}" height="${hh}" fill="#7cc4ff" fill-opacity="${t(s) > tn ? .5 : .9}"/>`; });
     const fcp = [{t: rv.issued, p10: rv.now, p50: rv.now, p90: rv.now}, ...fc];
-    g += `<path d="M${fcp.map(f => `${X(f.t)},${Y(f.p90)}`).join('L')}L${fcp.slice().reverse().map(f => `${X(f.t)},${Y(f.p10)}`).join('L')}Z" fill="var(--wet)" fill-opacity=".18"/>`;
-    g += `<polyline points="${rec.map(r => `${X(r[0])},${Y(r[1])}`).join(' ')}" fill="none" stroke="var(--wet)" stroke-width="2.4"/>`;
-    g += `<polyline points="${fcp.map(f => `${X(f.t)},${Y(f.p50)}`).join(' ')}" fill="none" stroke="var(--wet)" stroke-width="2.4" stroke-dasharray="6 4"/>`;
+    g += `<g class="growx" style="--dl:1.7s"><path d="M${fcp.map(f => `${X(f.t)},${Y(f.p90)}`).join('L')}L${fcp.slice().reverse().map(f => `${X(f.t)},${Y(f.p10)}`).join('L')}Z" fill="var(--wet)" fill-opacity=".18"/>`;
+    g += `<polyline points="${fcp.map(f => `${X(f.t)},${Y(f.p50)}`).join(' ')}" fill="none" stroke="var(--wet)" stroke-width="2.4" stroke-dasharray="6 4"/></g>`;
+    g += `<polyline class="draw" pathLength="1" style="--dl:.2s" points="${rec.map(r => `${X(r[0])},${Y(r[1])}`).join(' ')}" fill="none" stroke="var(--wet)" stroke-width="2.4"/>`;
+    g += `<g class="pop" style="--dl:1.8s"><circle class="nowring" cx="${X(rv.issued)}" cy="${Y(rv.now)}" r="7"/><circle class="nowdot" cx="${X(rv.issued)}" cy="${Y(rv.now)}" r="5"/></g>`;
     g += `<line x1="${X(rv.issued)}" x2="${X(rv.issued)}" y1="${T}" y2="${H2 - B}" stroke="var(--ink)" stroke-opacity=".55"/><text x="${X(rv.issued) + 5}" y="${T + 10}" style="font-weight:600;fill:var(--ink)">now</text>`;
     g += `<text x="${L + 4}" y="${H2 - B - RH + 10}">rain, mm/h</text>`;
     return `<svg class="big" viewBox="0 0 ${W2} ${H2}" style="height:auto;aspect-ratio:${W2}/${H2}" role="img" aria-label="Figile River level over the past week, solid line, and the 48-hour forecast, dashed line with shaded 80 percent range, with hourly rain below">${g}</svg>`;
@@ -779,7 +1099,7 @@ Promise.all(['data/mapgeo.json','data/frames.json','data/summer.json','data/seri
     const fuel = (impact.fuel || []).slice(0, 3).map(f => bogById(f.bog)).filter(Boolean);
     $('firecard').innerHTML = `<span class="k">Fire weather today</span>
       <span class="v">${esc(fire.today.class)}<small>FWI ${fmt(fire.today.fwi, 1)}</small></span>
-      <span class="src">Highest in the next 7 days: ${esc(fire.peak7.class)} (${fmt(fire.peak7.fwi, 1)}, ${esc(dayLabel(fire.peak7.d, {weekday: 'short', day: 'numeric', month: 'short'}))}). Canadian Fire Weather Index, the index EFFIS uses for Europe, at Edenderry.</span>
+      <span class="src">Highest in the next 7 days: ${esc(fire.peak7.class)} (${fmt(fire.peak7.fwi, 1)}, ${esc(dayLabel(fire.peak7.d, {weekday: 'short', day: 'numeric', month: 'short'}))}). Canadian Fire Weather Index, the index EFFIS uses for Europe, at Edenderry.${fire.stale ? ` Weather service did not respond this morning: showing the reading for ${esc(dayLabel(fire.today.d, {day: 'numeric', month: 'short'}))}.` : ''}</span>
       ${spark(fire.series.map((x, i) => [i, x.fwi]), '#c26a2e', 1)}
       <span class="src">Most exposed peat in a dry spring: ${fuel.map(b => esc(b.name)).join(', ')}. Bog fires mostly happen from March to September.</span>`;
   } else $('firecard').hidden = true;
@@ -788,7 +1108,7 @@ Promise.all(['data/mapgeo.json','data/frames.json','data/summer.json','data/seri
   if (carbon) {
     const S = carbon.scenarios, vals = Object.values(S).map(s => s.t_per_year);
     const lo = Math.min(0, ...vals), hi = Math.max(...vals), span = hi - lo || 1, z = (-lo / span * 100).toFixed(1);
-    const row = (name, s, col) => { const w = Math.abs(s.t_per_year) / span * 100, left = s.t_per_year >= 0 ? z : (z - w); return `<div class="scen" style="--z:${z}%"><span>${name}</span><span class="track"><i style="left:${left}%;width:${w.toFixed(1)}%;background:${col}"></i></span><b>${s.t_per_year > 0 ? '+' : ''}${fmt(round100(s.t_per_year))} t</b></div>`; };
+    const row = (name, s, col) => { const w = Math.abs(s.t_per_year) / span * 100, left = s.t_per_year >= 0 ? z : (z - w); return `<div class="scen" style="--z:${z}%"><span>${name}</span><span class="track"><i class="growx${s.t_per_year < 0 ? ' neg' : ''}" style="left:${left}%;width:${w.toFixed(1)}%;background:${col}"></i></span><b>${s.t_per_year > 0 ? '+' : ''}${fmt(round100(s.t_per_year))} t</b></div>`; };
     const co2 = carbon.co2_and_doc_only, ef = carbon.ef;
     const efRow = (k, n) => `<tr><td>${n}</td><td>${fmt(ef[k].co2, 2)}</td><td>${fmt(ef[k].doc, 2)}</td><td>${fmt(ef[k].ch4, 2)}</td><td>${fmt(ef[k].n2o, 2)}</td><td><b>${fmt(ef[k].total, 2)}</b></td></tr>`;
     $('carbon').innerHTML = `<h3>Carbon kept in the ground</h3>
@@ -810,7 +1130,7 @@ Promise.all(['data/mapgeo.json','data/frames.json','data/summer.json','data/seri
     $('trends').innerHTML = `<h3>Which bogs are on a clear path</h3>
       <div class="big">${fmt(c.Recovering || 0)} <small>of ${tot} bogs recovering</small></div>
       <p>A straight-line trend through every growing season since 2018. A bog is only called recovering or declining when the 95% confidence interval rules out "no change" and the change is big enough to matter.</p>
-      <div class="stack">${parts.map(([k, col]) => `<i style="flex:${c[k]};background:${col}" title="${esc(k)}: ${c[k]}"></i>`).join('')}</div>
+      <div class="stack growx" style="--dl:.3s">${parts.map(([k, col]) => `<i style="flex:${c[k]};background:${col}" title="${esc(k)}: ${c[k]}"></i>`).join('')}</div>
       <div class="keys">${parts.map(([k, col]) => `<span><i style="background:${col}"></i>${esc(k)} ${c[k]}</span>`).join('')}</div>
       ${soon.length ? `<p style="margin-top:14px"><b>Bare peat under 5% soonest, at the current rate</b></p><ul class="list">${soon.map(([id, t]) => { const b = bogById(id); return b ? `<li><button data-bog="${esc(id)}">${esc(b.name)}</button>: about ${t.bare5_year}${t.bare5_range?.[0] && t.bare5_range[0] !== t.bare5_range[1] ? ` (${t.bare5_range[0]} to ${t.bare5_range[1] ?? 'later'})` : ''}, falling ${fmt(-t.bare_per_yr, 1)} points a year</li>` : ''; }).join('')}</ul>` : ''}`;
   } else $('trends').hidden = true;
@@ -917,12 +1237,13 @@ Promise.all(['data/mapgeo.json','data/frames.json','data/summer.json','data/seri
     $('tour').innerHTML = `<h3>${esc(s.h)}</h3><p>${esc(s.p)}</p><div class="nav"><span>${ti + 1} of ${tour.length}</span><button id="tclose">Close</button>${ti ? '<button id="tback">Back</button>' : ''}<button class="go" id="tnext">${ti < tour.length - 1 ? 'Next' : 'Finish'}</button></div>`;
     $('tclose').onclick = () => { $('tour').hidden = true; };
     if ($('tback')) $('tback').onclick = () => { ti--; showTour(); };
-    $('tnext').onclick = () => { if (ti < tour.length - 1) { ti++; showTour(); } else { $('tour').hidden = true; setLayer('tc'); resetView(); } };
+    $('tnext').onclick = () => { fx.snd('chime'); if (ti < tour.length - 1) { ti++; showTour(); } else { $('tour').hidden = true; setLayer('tc'); resetView(); } };
     $('tnext').focus({preventScroll: true});
   }
   $('tourbtn').onclick = () => { ti = 0; $('map').scrollIntoView({behavior: 'smooth', block: 'center'}); showTour(); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tour').hidden) $('tour').hidden = true; });
 
+  fx.start(); fx.started = true;
   $('built').textContent = live ? `Data built ${new Date(live.fetched.replace('Z', ':00Z')).toLocaleDateString('en-IE', {day: 'numeric', month: 'long', year: 'numeric'})}.` : '';
 });
 }

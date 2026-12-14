@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bog Watch build</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1a14;--ink:#eaf2e6;--dim:#93a89a;--moss:#7fb069;--water:#4cc9f0;--peat:#5a3e2b;--card:#15251d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+header{padding:28px max(5vw,16px) 8px}
+h1{font:600 clamp(30px,4vw,46px)/1.05 Fraunces,Georgia,serif;margin:0 0 6px}
+header p{color:var(--dim);margin:0}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;padding:20px max(5vw,16px) 40px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{background:var(--card);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start}
+.dot{width:14px;height:14px;border-radius:50%;margin-top:4px;background:#2c3d33}
+.run .dot{background:var(--water);box-shadow:0 0 0 0 var(--water);animation:p 1.4s infinite}
+.done .dot{background:var(--moss)}.fail .dot{background:#ff6b6b}
+@keyframes p{70%{box-shadow:0 0 0 8px transparent}}
+@media(prefers-reduced-motion:reduce){.run .dot{animation:none}}
+li small{display:block;color:var(--dim)}
+.bar{height:4px;background:#24372c;border-radius:2px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--water)}
+pre{background:#09120d;color:#b9cdbf;border-radius:10px;padding:12px;font:13px/1.45 ui-monospace,Menlo,monospace;max-height:280px;overflow:auto;white-space:pre-wrap;margin:16px 0 0}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+figure{margin:0;background:var(--card);border-radius:10px;overflow:hidden}
+figure img{width:100%;display:block;aspect-ratio:1;object-fit:cover;background:#09120d}
+figcaption{padding:8px 10px;font-size:13px;color:var(--dim)}
+h2{font:600 20px/1.2 Fraunces,Georgia,serif;margin:0 0 12px}
+a{color:var(--water)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Edenderry Bog Watch is being built</h1>
+  <p>This page refreshes itself every 2 seconds. <span id="upd"></span> <a href="index.html" id="dash" hidden>Open the dashboard</a></p>
+</header>
+<main>
+  <section><h2>Steps</h2><ol id="steps"></ol><pre id="log">waiting for the first step…</pre></section>
+  <section><h2>Made so far</h2><div class="gal" id="gal"><p style="color:var(--dim)">Images appear here as they are produced.</p></div></section>
+</main>
+<script>
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let lastImgs = '';
+  async function tick(){
+    try{
+      const s = await (await fetch('status.json?t=' + Date.now())).json();
+      document.getElementById('steps').innerHTML = s.order.map(k => {
+        const st = s.steps[k] || {};
+        const cls = {running:'run',done:'done',failed:'fail'}[st.state] || '';
+        const bar = st.state === 'running' && st.pct != null ? `<div class="bar"><i style="width:${+st.pct}%"></i></div>` : '';
+        return `<li class="${cls}"><span class="dot"></span><div>${esc(st.label||k)}<small>${esc(st.detail||'')}</small>${bar}</div></li>`;
+      }).join('');
+      const log = document.getElementById('log');
+      log.textContent = s.log.join('\n') || 'waiting…'; log.scrollTop = log.scrollHeight;
+      document.getElementById('upd').textContent = 'Last update ' + s.updated + '.';
+      document.getElementById('dash').hidden = !(s.steps.dashboard && s.steps.dashboard.state === 'done');
+      const key = JSON.stringify(s.images);
+      if (key !== lastImgs && s.images.length){
+        lastImgs = key;
+        document.getElementById('gal').innerHTML = s.images.slice().reverse().map(i =>
+          `<figure><a href="${esc(i.src)}" target="_blank"><img src="${esc(i.src)}?v=${Date.now()}" alt="${esc(i.caption)}"></a><figcaption>${esc(i.caption)}</figcaption></figure>`).join('');
+      }
+    }catch(e){}
+  }
+  tick(); setInterval(tick, 2000);
+}
+</script>
+</body>
+</html>

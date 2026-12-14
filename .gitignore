@@ -1,0 +1,21 @@
+# local Python environment
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# big raw downloads (scripts fetch them again: see README)
+data/raw/
+data/month/
+
+# private outreach drafts and contact details (kept on this computer only)
+outreach/contact.json
+outreach/email_to_offaly_ldc.txt
+outreach/attach/
+outreach/*.pdf
+outreach/_brief_filled.html
+outreach/screenshots/
+outreach/brief.html
+
+# app settings
+.claude/

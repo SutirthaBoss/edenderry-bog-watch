@@ -1,0 +1,51 @@
+{
+ "site": "Cloncrow Bog (New Forest) NHA, Co. Westmeath",
+ "survey": "NPWS ecotope survey 2023",
+ "passes_used": 4,
+ "classes": [
+  {
+   "ecotope": "Bare peat",
+   "ndmi": -0.049,
+   "sd": 0.025,
+   "passes": 4,
+   "pixels": 159
+  },
+  {
+   "ecotope": "Facebank",
+   "ndmi": -0.028,
+   "sd": 0.02,
+   "passes": 4,
+   "pixels": 815
+  },
+  {
+   "ecotope": "Marginal",
+   "ndmi": -0.042,
+   "sd": 0.021,
+   "passes": 4,
+   "pixels": 164
+  },
+  {
+   "ecotope": "Sub-marginal",
+   "ndmi": -0.044,
+   "sd": 0.025,
+   "passes": 4,
+   "pixels": 648
+  },
+  {
+   "ecotope": "Sub-central",
+   "ndmi": 0.031,
+   "sd": 0.031,
+   "passes": 4,
+   "pixels": 206
+  },
+  {
+   "ecotope": "Open water",
+   "ndmi": -0.015,
+   "sd": 0.034,
+   "passes": 4,
+   "pixels": 34
+  }
+ ],
+ "monotonic": false,
+ "spearman": 0.6
+}

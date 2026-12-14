@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Edenderry Bog Watch</title>
+<meta name="claude:search" content="An interactive satellite map and dashboard tracking whether the raised bogs around a Midlands Irish town are getting wetter after peat harvesting stopped. Yearly Sentinel-2 timelapse, before and after swipe, daily predicted bog wetness, a 48-hour river level forecast, fire weather, an indicative carbon estimate, recovery trends, wildlife records and a reviewers' evidence table with model test results. Earth-observation dashboard, peatland restoration monitor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --peat:#1d1611;--peat2:#2a2019;--cotton:#f6f4ee;
+  --bg:light-dark(#ffffff,#110d0a);--ink:light-dark(#1d1611,#efe9e1);--dim:light-dark(#6b6159,#a89d92);
+  --line:light-dark(#e6e1da,#2c241d);--panel:light-dark(#f6f4ee,#1a1410);
+  --wet:#2f8fe0;--wet2:#7cc4ff;--dry:#c26a2e;--moss:#8db83b;--hot:#ff6f59}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:650;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.2vw,52px);letter-spacing:-.01em}
+h2{font-size:clamp(26px,3vw,38px)}
+h3{font-size:20px;line-height:1.2}
+p{margin:0}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--wet2);outline-offset:2px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--dim);max-width:62ch;margin-top:12px}
+.src{font-size:13px;color:var(--dim)}
+
+/* hero */
+.hero{background:var(--peat);color:#f3ede6;padding-top:clamp(20px,3vw,40px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(20px,3vw,44px);align-items:start}
+@media(max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.place{font-size:14px;color:#c9bcae;margin-bottom:14px}
+.hero .lede{color:#cfc4b8}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#3a2e25;border-radius:14px;overflow:hidden;margin-top:26px}
+.fig{background:var(--peat2);padding:14px 16px}
+.fig b{display:block;font:650 clamp(26px,3vw,36px)/1 Fraunces,Georgia,serif;color:#fff}
+.fig span{font-size:13.5px;color:#c9bcae}
+.fig.key b{color:var(--wet2)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:18px;font-size:13.5px;color:#cfc4b8}
+.legend i{display:inline-block;width:26px;height:10px;border-radius:5px;vertical-align:middle;margin-right:6px}
+
+/* map */
+.mapcard{background:#120d0a;border-radius:16px;overflow:hidden;box-shadow:0 20px 50px #0007}
+.map{position:relative;aspect-ratio:1/1;overflow:hidden;cursor:grab;touch-action:none;background:#0e1a14}
+.map.drag{cursor:grabbing}
+.stage{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
+.stage img{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#wet{opacity:0;transition:opacity .35s}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+svg .road{fill:none;stroke:#fff;stroke-opacity:.28;stroke-width:.8}
+svg .road.big{stroke-opacity:.55;stroke-width:1.6;stroke:#ffe9c7}
+svg .canal{fill:none;stroke:#7cc4ff;stroke-width:1.8}
+svg .river{fill:none;stroke:#7cc4ff;stroke-opacity:.55;stroke-width:.9}
+svg .bog{fill:#fff;fill-opacity:0;stroke:#fff;stroke-opacity:.85;stroke-width:1.2;cursor:pointer;transition:fill-opacity .15s}
+svg .bog:hover{fill-opacity:.18}
+svg .bog.sel{stroke:#ffd166;stroke-width:3;stroke-opacity:1;fill-opacity:.12}
+svg text{font-family:Inter,sans-serif;fill:#fff;paint-order:stroke;stroke:#000a;stroke-width:calc(5px / var(--k,1));font-size:calc(30px / var(--k,1));pointer-events:none}
+svg text.town{font-weight:600;font-size:calc(40px / var(--k,1))}
+svg text.home{font-size:calc(54px / var(--k,1));font-weight:700;fill:#ffd166}
+svg .gauge{fill:var(--wet2);stroke:#fff;stroke-width:1.5}
+svg .ring{fill:none;stroke:var(--wet2);stroke-width:2;animation:ring 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes ring{from{transform:scale(.4);opacity:1}to{transform:scale(2.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){svg .ring{animation:none;opacity:.6}}
+.zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px;z-index:2}
+.zoom button{width:44px;height:44px;border-radius:10px;border:0;background:#1d1611e6;color:#fff;font-size:20px;cursor:pointer}
+.stamp{position:absolute;left:12px;top:12px;z-index:2;background:#1d1611e6;color:#fff;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.3;pointer-events:none}
+.stamp b{font:650 22px/1 Fraunces,Georgia,serif;display:block}
+.tip{position:absolute;z-index:3;pointer-events:none;background:#fff;color:#1d1611;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.35;box-shadow:0 8px 24px #0006;max-width:240px;display:none}
+.tip b{display:block;font-size:15px}
+.ctl{padding:12px 14px 14px;display:grid;gap:12px;color:#efe7dd}
+.seg{display:flex;gap:4px;background:#2a2019;border-radius:12px;padding:4px;flex-wrap:wrap}
+.seg button{flex:1 1 auto;min-height:40px;border:0;border-radius:9px;background:none;cursor:pointer;padding:0 12px;font-size:14.5px;color:#d9cfc4}
+.seg button[aria-pressed=true]{background:#f3ede6;color:#1d1611;font-weight:600}
+.time{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center}
+.play{width:44px;height:44px;border-radius:50%;border:0;background:var(--wet);color:#fff;cursor:pointer;font-size:16px}
+input[type=range]{width:100%;accent-color:var(--wet2);height:28px}
+.ticks{display:flex;justify-content:space-between;font-size:12.5px;color:#a89d92;margin-top:-4px}
+
+/* live */
+.live{background:var(--panel)}
+.livegrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:22px}
+@media(max-width:1000px){.livegrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.livegrid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--bg);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--line)}
+.card .k{font-size:14px;color:var(--dim)}
+.card .v{font:650 34px/1 Fraunces,Georgia,serif}
+.card .v small{font:500 15px Inter,sans-serif;color:var(--dim);margin-left:4px}
+.card svg{width:100%;height:64px;display:block;margin-top:auto}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2fbf71;margin-right:6px;vertical-align:1px}
+
+/* explorer */
+.ex{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(18px,3vw,40px);margin-top:24px}
+@media(max-width:900px){.ex{grid-template-columns:minmax(0,1fr)}}
+.search{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:16px}
+.rank{list-style:none;margin:12px 0 0;padding:0;max-height:560px;overflow:auto;border-top:1px solid var(--line)}
+.rank li{border-bottom:1px solid var(--line)}
+.rank button{width:100%;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:center;background:none;border:0;padding:10px 6px;text-align:left;cursor:pointer;min-height:48px}
+.rank button:hover,.rank button[aria-current=true]{background:var(--panel)}
+.rank .n{font-weight:600;font-size:15px;line-height:1.25}
+.rank .n small{display:block;font-weight:400;color:var(--dim);font-size:13px}
+.div{position:relative;height:14px}
+.div::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--line)}
+.div i{position:absolute;top:2px;height:10px;border-radius:5px}
+.detail{background:var(--panel);border-radius:16px;padding:clamp(16px,2.4vw,26px)}
+.detail .meta{color:var(--dim);font-size:14.5px;margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+@media(max-width:480px){.stats{grid-template-columns:minmax(0,1fr)}}
+.stat b{display:block;font:650 26px/1.1 Fraunces,Georgia,serif}
+.stat span{font-size:13.5px;color:var(--dim)}
+.up{color:var(--wet)}.down{color:var(--dry)}
+#chart{width:100%;height:300px;display:block}
+#chart text{font:12.5px Inter,sans-serif;fill:var(--dim)}
+.btn{min-height:44px;border-radius:10px;border:0;background:var(--peat);color:#fff;padding:0 16px;cursor:pointer;font-weight:600}
+:root[data-theme=dark] .btn{background:#f3ede6;color:#1d1611}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{background:#f3ede6;color:#1d1611}}
+
+/* validation */
+.val{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(18px,3vw,40px);align-items:center;margin-top:20px}
+@media(max-width:860px){.val{grid-template-columns:minmax(0,1fr)}}
+.vrow{display:grid;grid-template-columns:120px minmax(0,1fr) 64px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.vrow .bar{height:22px;border-radius:6px}
+.vrow b{font-variant-numeric:tabular-nums;text-align:right}
+
+/* method */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:22px}
+@media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps div{border-top:3px solid var(--peat);padding-top:12px}
+:root[data-theme=dark] .steps div{border-color:#efe9e1}
+.steps p{color:var(--dim);font-size:15px;margin-top:6px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,40px);margin-top:26px}
+@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
+ul.clean{margin:10px 0 0;padding-left:18px}ul.clean li{margin:6px 0}
+footer{background:var(--peat);color:#c9bcae;font-size:13.5px}
+footer a{color:#f3ede6}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:#cfc4b8;font-size:14px;z-index:1}
+
+/* hero extras */
+.figs{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:560px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fig.co2 b{color:#b9e08a}
+.fig small{display:block;font-size:12px;color:#a89d92;margin-top:4px}
+.tourbtn{margin-top:18px;min-height:44px;border-radius:999px;border:1px solid #6b5a4c;background:#2a2019;color:#fff;padding:0 18px;cursor:pointer;font-weight:600}
+.tourbtn:hover{background:#3a2e25}
+
+/* swipe */
+#swp{display:none}
+.swipe{position:absolute;inset:0;z-index:2;pointer-events:none}
+.swipe .bar{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 8px #000a;transform:translateX(-1px)}
+.swipe .knob{position:absolute;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:2px solid #fff;background:#1d1611e6;color:#fff;font-size:18px;cursor:ew-resize;pointer-events:auto;touch-action:none}
+.swipe .sl,.swipe .sr{position:absolute;bottom:12px;background:#1d1611e6;color:#fff;border-radius:8px;padding:4px 10px;font:650 16px Fraunces,Georgia,serif}
+.swipe .sl{left:12px}.swipe .sr{right:12px}
+
+/* tour */
+.tour{position:absolute;left:12px;right:12px;bottom:12px;z-index:4;background:#fffdf8;color:#1d1611;border-radius:14px;padding:14px 16px;box-shadow:0 12px 30px #0008;max-width:420px}
+.tour h3{font-size:19px}
+.tour p{font-size:14.5px;margin-top:6px;color:#4a4038}
+.tour .nav{display:flex;gap:8px;align-items:center;margin-top:12px}
+.tour .nav span{margin-right:auto;font-size:13px;color:#6b6159}
+.tour button{min-height:40px;border-radius:9px;border:1px solid #d9d1c6;background:#fff;padding:0 14px;cursor:pointer;font-weight:600}
+.tour button.go{background:#1d1611;color:#fff;border-color:#1d1611}
+
+/* forecasts */
+.sub{margin-top:34px;font-size:22px}
+.fcgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:1000px){.fcgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fcgrid .wide{grid-column:1/-1}}
+@media(max-width:560px){.fcgrid{grid-template-columns:minmax(0,1fr)}}
+.card svg.big{height:200px}
+.card svg.big text{font:12px Inter,sans-serif;fill:var(--dim)}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;background:#2fbf7122;color:#1f8a52}
+.pill.watch{background:#f5a52422;color:#a86500}.pill.high{background:#e5484d22;color:#c22}
+.linkbtn{align-self:flex-start;margin-top:6px;border:0;background:none;color:var(--wet);font-weight:600;cursor:pointer;padding:6px 0;min-height:36px}
+
+/* impact */
+.impgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:24px}
+@media(max-width:860px){.impgrid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border-radius:16px;padding:clamp(16px,2.4vw,24px)}
+.panel .big{font:650 clamp(30px,3.4vw,42px)/1.05 Fraunces,Georgia,serif;margin-top:10px}
+.panel .big small{font:500 15px Inter,sans-serif;color:var(--dim)}
+.panel p{margin-top:8px}
+.scen{display:grid;grid-template-columns:110px minmax(0,1fr) 84px;gap:10px;align-items:center;font-size:14px;margin-top:10px}
+.scen .track{position:relative;height:16px}
+.scen .track::before{content:"";position:absolute;top:-3px;bottom:-3px;left:var(--z);width:1px;background:var(--dim)}
+.scen .track i{position:absolute;top:0;height:16px;border-radius:4px}
+.scen b{text-align:right;font-variant-numeric:tabular-nums}
+.stack{display:flex;height:16px;border-radius:8px;overflow:hidden;margin-top:14px}
+.keys{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;color:var(--dim);margin-top:8px}
+.keys i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+ul.list{list-style:none;padding:0;margin:12px 0 0}
+ul.list li{padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}
+ul.list button{background:none;border:0;padding:0;color:inherit;font-weight:600;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips span{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:3px 10px;font-size:13px}
+.chips span b{font-weight:600}
+details{margin-top:12px;font-size:14px}
+details summary{cursor:pointer;color:var(--wet);font-weight:600;min-height:32px}
+table.ef{border-collapse:collapse;width:100%;margin-top:8px;font-size:13px;font-variant-numeric:tabular-nums}
+table.ef th,table.ef td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right}
+table.ef th:first-child,table.ef td:first-child{text-align:left}
+
+/* detail facts */
+.facts{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:4px 0 16px;border-top:1px solid var(--line)}
+.facts div{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.facts div>span:first-child{color:var(--dim)}
+.facts svg{width:100%;height:34px;display:block;margin-top:4px}
+
+/* evidence */
+.ev{width:100%;border-collapse:collapse;margin-top:22px;font-size:14.5px}
+.ev th{text-align:left;font-size:13px;color:var(--dim);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--line)}
+.ev td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.ev td:first-child{font-weight:600;width:20%}
+.ev .ok{color:#1f8a52;font-weight:600}.ev .mid{color:#a86500;font-weight:600}
+@media(max-width:760px){.ev thead{display:none}.ev tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}.ev td{display:block;border:0;padding:4px 0}.ev td:first-child{width:auto}}
+.dl{display:inline-flex;align-items:center;gap:8px;margin-top:18px;min-height:44px;border-radius:10px;background:var(--peat);color:#fff;padding:0 16px;font-weight:600;text-decoration:none}
+:root[data-theme=dark] .dl{background:#f3ede6;color:#1d1611}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .dl{background:#f3ede6;color:#1d1611}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <p class="place">Edenderry, Co. Offaly · Sentinel-2 satellite, 2018 to now</p>
+      <h1 id="title">Watching the bogs around Edenderry recover</h1>
+      <p class="lede" id="lede">Bord na Móna stopped milling peat here in 2020 and is rewetting the cutaway bogs. Every clear satellite pass since 2018 shows whether each bog is getting wetter, greener and less bare.</p>
+      <div class="figs" id="figs"></div>
+      <div class="legend" id="legend"></div>
+      <button class="tourbtn" id="tourbtn">▶&nbsp; Take the one-minute tour</button>
+    </div>
+    <div class="mapcard">
+      <div class="map" id="map" aria-label="Satellite map of the bogs around Edenderry. Drag to pan, scroll or use the buttons to zoom.">
+        <div class="loading" id="loading">Loading satellite images…</div>
+        <div class="stage" id="stage">
+          <img id="tc" alt="">
+          <img id="swp" alt="">
+          <img id="wet" alt="">
+          <svg id="svg" aria-hidden="true"></svg>
+        </div>
+        <div class="swipe" id="swipe" hidden><div class="bar" id="swbar"></div><button class="knob" id="knob" aria-label="Drag or use arrow keys to compare the two years">⟷</button><span class="sl" id="swl"></span><span class="sr" id="swr"></span></div>
+        <div class="tour" id="tour" hidden role="dialog" aria-label="Guided tour"></div>
+        <div class="stamp" id="stamp"></div>
+        <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zre" aria-label="Reset view">⤢</button></div>
+        <div class="tip" id="tip"></div>
+      </div>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Map layer">
+          <button id="l-tc" aria-pressed="true">Satellite</button>
+          <button id="l-wet" aria-pressed="false">Wetness</button>
+          <button id="l-chg" aria-pressed="false">Change since 2019</button>
+          <button id="l-swipe" aria-pressed="false">Before / after</button>
+          <button id="l-now" aria-pressed="false">Today (predicted)</button>
+        </div>
+        <div class="time">
+          <button class="play" id="play" aria-label="Play timelapse">▶</button>
+          <div><input type="range" id="year" min="0" max="0" value="0" aria-label="Year"><div class="ticks" id="ticks"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band live" id="live">
+  <div class="wrap">
+    <h2>Right now around Edenderry</h2>
+    <p class="lede" id="livenote">Readings from public real-time services, taken when this page was last built.</p>
+    <div class="livegrid" id="livegrid"></div>
+    <h3 class="sub">What happens next</h3>
+    <p class="lede">Predictions from models trained on years of records and tested on years they never saw. The test results are in the reviewers' section below.</p>
+    <div class="fcgrid">
+      <div class="card wide" id="rivercard"></div>
+      <div class="card" id="nowcard"></div>
+      <div class="card" id="firecard"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="bogs">
+  <div class="wrap">
+    <h2 id="exh">Which bogs are getting wetter</h2>
+    <p class="lede" id="exl">Growing-season wetness compared with 2019. Pick a bog to see every satellite reading since 2018.</p>
+    <div class="ex">
+      <div>
+        <input class="search" id="q" type="search" placeholder="Search bogs or nearby towns" aria-label="Search bogs">
+        <ul class="rank" id="rank"></ul>
+      </div>
+      <div class="detail" id="detail" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="impact">
+  <div class="wrap">
+    <h2 id="imph">What the recovery is worth</h2>
+    <p class="lede" id="impl">Carbon kept in the ground, which bogs are on a clear recovery path, which need watching, and the wildlife recorded on them.</p>
+    <div class="impgrid">
+      <div class="panel" id="carbon"></div>
+      <div class="panel" id="trends"></div>
+      <div class="panel" id="watch"></div>
+      <div class="panel" id="wild"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band live" id="trust">
+  <div class="wrap">
+    <h2 id="valh">Does the satellite agree with ecologists?</h2>
+    <div class="val">
+      <div>
+        <p class="lede" id="vall" style="margin-top:0">NPWS ecologists walked Cloncrow Bog in 2023 and mapped its zones from bare peat to the wettest living bog. We measured the same zones from space.</p>
+        <p class="src" style="margin-top:12px" id="valsrc"></p>
+      </div>
+      <div id="vbars"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="evidence">
+  <div class="wrap">
+    <h2>For reviewers: what each number rests on</h2>
+    <p class="lede">Every claim on this page, how it was made, how it was tested, and where it stops. All of it comes from open data and can be rebuilt from scratch with one command.</p>
+    <table class="ev" id="evtable">
+      <thead><tr><th>Claim</th><th>How it is made</th><th>How it was tested</th><th>Limits</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <a class="dl" id="dl" href="data/bog_results.csv" download="edenderry_bog_results.csv">⤓ Download every bog's results (CSV)</a>
+    <p class="src" id="dlnote" style="margin-top:8px"></p>
+  </div>
+</section>
+
+<section class="band live" id="method">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div><h3>Outline</h3><p>39 bog areas of 80 ha or more, from OpenStreetMap wetland and peat-cutting polygons within about 20 km of Edenderry.</p></div>
+      <div><h3>Observe</h3><p>Every Sentinel-2 pass with under 60% cloud since 2018. Clouds and shadows are removed pixel by pixel with ESA's scene classification.</p></div>
+      <div><h3>Measure</h3><p>Wetness (NDMI, near-infrared against short-wave infrared), greenness (NDVI), and the share of each bog that is bare peat.</p></div>
+      <div><h3>Compare</h3><p>Growing-season medians (May to September) each year against 2019, alongside Met Éireann rainfall so a wet season isn't mistaken for recovery.</p></div>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>What it can't tell you</h3>
+        <ul class="clean">
+          <li>Wetness from space is an index of surface moisture, not a measurement of the water table.</li>
+          <li>Seasons differ: 2018 was a drought, and 2019 has fewer clear passes (a median of 6 per bog, against 15 in 2026). Read the rainfall bars alongside.</li>
+          <li>Bog outlines come from OpenStreetMap and include some fields and forestry at the edges. Unnamed bogs are labelled by the nearest village.</li>
+          <li>Irish cloud leaves gaps: no clear summer view exists for 2022. A bog is only measured on a pass when at least half of it is clear.</li><li>Open water isn't counted: at 40 m pixels the satellite's classifier misses shallow pools on rewetted bog.</li>
+          <li>Predictions are estimates with ranges, not measurements. The river forecast is not an official OPW flood warning, and the carbon figure is an indicative IPCC Tier 1 estimate, not a verified carbon credit.</li>
+          <li>Wildlife records show where people have looked as much as what lives there, and sensitive species may be blurred or withheld.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Sources</h3>
+        <ul class="clean src" style="font-size:14px">
+          <li>Contains modified Copernicus Sentinel data 2018–2026, via Element 84 Earth Search on AWS Open Data.</li>
+          <li>Map data © OpenStreetMap contributors, ODbL.</li>
+          <li>Rainfall and observations: Met Éireann, CC BY 4.0. Forecast: Met Éireann HARMONIE point forecast.</li>
+          <li>River levels: OPW, waterlevel.ie, live and the full Clonbulloge record since 1972 (recent data provisional).</li>
+          <li>Ground survey: NPWS Raised Bog Support 2023–25, Cloncrow Bog ecotopes, CC BY 4.0.</li>
+          <li>Weather history and forecasts, soil moisture: Open-Meteo (ERA5 reanalysis and national weather models), CC BY 4.0.</li>
+          <li>Emission factors: IPCC 2013 Wetlands Supplement; Ireland's National Inventory Document 2026 (EPA); GWP100 from IPCC AR5.</li>
+          <li>Fire weather: Canadian Forest Fire Weather Index (Van Wagner 1987), danger classes as used by EFFIS.</li>
+          <li>Wildlife: GBIF.org occurrence records since 2000, including National Biodiversity Data Centre data.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">Edenderry Bog Watch is an independent prototype built from open data. It is not affiliated with Bord na Móna, NPWS or Offaly County Council. <span id="built"></span></div>
+</footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (n, d = 0) => { let v = Number(n); if (Math.abs(v) < 0.5 * 10 ** -d) v = 0; return v.toLocaleString('en-IE', {minimumFractionDigits: d, maximumFractionDigits: d}); };
+const get = p => fetch(p).then(r => { if (!r.ok) throw new Error(p); return r.json(); });
+const STEADY = 0.02;
+
+Promise.all(['data/mapgeo.json','data/frames.json','data/summer.json','data/series.json','data/rain.json','data/live.json','data/validation.json',
+  'data/nowcast.json','data/river.json','data/impact.json','data/wildlife.json','data/qa.json']
+  .map(p => get(p).catch(() => null))).then(([geo, frames, summer, series, rain, live, val, nowcast, river, impact, wildlife, qa]) => {
+  const mix = (a, b, t) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
+  const anomCol = a => { const t = Math.max(-1, Math.min(1, a / 0.08)); return t >= 0 ? mix('#efece2', '#1e6fd0', t) : mix('#efece2', '#b8551f', -t); };
+  const nowc = nowcast?.bogs || {};
+  const nowAny = Object.values(nowc)[0];
+  const nowDays = nowAny?.days || [], todayI = nowAny?.today_i ?? 0;
+  const anomAt = (id, i) => { const r = nowc[id]; return r && r.p50[i] != null ? r.p50[i] - r.normal[i] : null; };
+  const dayLabel = (d, o = {day: 'numeric', month: 'short'}) => new Date(d + 'T12:00:00').toLocaleDateString('en-IE', o);
+  const carbon = impact?.carbon, trends = impact?.trends || {}, wild = wildlife?.bogs || {};
+  const round100 = v => Math.round(v / 100) * 100;
+
+  /* ---------- per-bog change ---------- */
+  const base = summer?.base || '2019', last = summer?.last || '2026';
+  const bogs = (geo?.bogs || []).map(({d: path, ...b}) => {
+    const s = summer?.bogs?.[b.id] || {};
+    const a = s[base], z = s[last];
+    const d = a && z ? z.ndmi - a.ndmi : null;
+    return {...b, path, s, d, a, z, trend: d == null ? 'none' : d > STEADY ? 'wetter' : d < -STEADY ? 'drier' : 'steady'};
+  });
+  const wetter = bogs.filter(b => b.trend === 'wetter'), measured = bogs.filter(b => b.d != null);
+  const totalHa = bogs.reduce((t, b) => t + b.area_ha, 0);
+  const passes = series ? new Set(Object.values(series).flatMap(s => s.d)).size : 0;
+
+  const rainM = rain?.stations?.Mullingar || {};
+  const seasonRain = y => ['05', '06', '07', '08', '09'].reduce((t, m) => t + (rainM[`${y}-${m}`] || 0), 0);
+  const lessBare = measured.filter(b => b.z.bare - b.a.bare < -STEADY);
+  if (measured.length) {
+    $('title').textContent = `${wetter.length} of ${measured.length} bogs around Edenderry are wetter than in ${base}`;
+    const r0 = seasonRain(base), r1 = seasonRain(last);
+    $('lede').textContent = `Bord na Móna stopped milling peat here in 2020 and is rewetting the cutaway bogs. Comparing the ${last} growing season with ${base}, from every clear Sentinel-2 pass` +
+      (r1 && r0 ? `, and ${last} was ${r1 < r0 ? 'the drier' : 'the wetter'} season at Mullingar (${fmt(r1)} mm of rain against ${fmt(r0)} mm).` : '.');
+  }
+  const sc = carbon?.scenarios;
+  const nRec = impact?.trend_counts?.Recovering;
+  $('figs').innerHTML = [
+    [`${wetter.length} of ${measured.length}`, `bogs wetter than in ${base}`, 'key'],
+    [fmt(lessBare.length), 'bogs with less bare peat'],
+    sc ? [`≈${fmt(round100(sc.central.t_per_year))} t`, 'CO₂e a year kept out of the air', 'co2', `central estimate; range ${fmt(round100(sc.low.t_per_year))} to ${fmt(round100(sc.high.t_per_year))}`] : null,
+    nRec != null ? [fmt(nRec), 'bogs on a statistically clear recovery trend'] : null,
+    [fmt(passes), 'satellite passes read'],
+    [fmt(totalHa), 'hectares of bog watched']
+  ].filter(Boolean).map(([b, s, k, n]) => `<div class="fig ${k || ''}"><b>${esc(b)}</b><span>${esc(s)}</span>${n ? `<small>${esc(n)}</small>` : ''}</div>`).join('');
+
+  /* ---------- map ---------- */
+  const W = geo?.w || 1000, H = geo?.h || 1000;
+  const map = $('map'), stage = $('stage'), svg = $('svg');
+  map.style.aspectRatio = `${W}/${H}`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (geo) {
+    const roads = geo.roads.map(r => `<path class="road${/motorway|trunk|primary/.test(r.r) ? ' big' : ''}" vector-effect="non-scaling-stroke" d="${r.d}"/>`).join('');
+    const rivers = geo.rivers.map(d => `<path class="river" vector-effect="non-scaling-stroke" d="${d}"/>`).join('');
+    const canal = geo.canal.map(d => `<path class="canal" vector-effect="non-scaling-stroke" d="${d}"/>`).join('');
+    const bogp = bogs.map(b => `<path class="bog" data-id="${esc(b.id)}" vector-effect="non-scaling-stroke" fill-rule="evenodd" d="${b.path}"/>`).join('');
+    const places = geo.places.filter(p => p.name !== 'Edenderry').map(p => `<text class="${p.town ? 'town' : ''}" x="${p.x}" y="${p.y}" text-anchor="middle">${esc(p.name)}</text>`).join('');
+    const [ex, ey] = geo.edenderry;
+    const gauges = (geo.gauges || []).map(g => `<circle class="ring" cx="${g.x}" cy="${g.y}" r="16"/><circle class="gauge" vector-effect="non-scaling-stroke" cx="${g.x}" cy="${g.y}" r="9"/>`).join('');
+    svg.innerHTML = roads + rivers + canal + bogp + gauges + places + `<text class="home" x="${ex}" y="${ey}" text-anchor="middle">Edenderry</text>`;
+  }
+
+  // layers and time
+  const tcFrames = (frames?.frames || []);
+  const wetYears = summer?.years || [];
+  let layer = 'tc', idx = 0;
+  const pre = {};
+  const preload = src => { if (!pre[src]) { pre[src] = new Image(); pre[src].src = src; } return pre[src]; };
+  tcFrames.forEach(f => preload(f.src)); wetYears.forEach(y => preload(`img/wet_${y}.png`)); preload('img/wet_change.png');
+  const swA = tcFrames.find(f => f.key === base), swB = tcFrames.find(f => f.key === last) || tcFrames[tcFrames.length - 1];
+  if (!nowDays.length) $('l-now').hidden = true;
+  if (!swA || !swB) $('l-swipe').hidden = true;
+  const stops = () => layer === 'tc' ? tcFrames.map(f => f.key) : layer === 'wet' ? wetYears : layer === 'now' ? nowDays : [last];
+  const label = k => k === 'latest' ? 'Now' : k;
+  function render() {
+    const st = stops();
+    idx = Math.min(idx, st.length - 1);
+    const range = $('year');
+    range.max = Math.max(0, st.length - 1); range.value = idx; range.disabled = st.length < 2;
+    range.setAttribute('aria-label', layer === 'now' ? 'Day' : 'Year');
+    $('ticks').innerHTML = st.length < 2 ? '' : layer === 'now'
+      ? st.map((k, i) => `<span>${(i - todayI) % 7 ? '' : i === todayI ? 'Today' : esc(dayLabel(k))}</span>`).join('')
+      : st.map((k, i) => `<span>${i % (st.length > 7 && innerWidth < 500 ? 2 : 1) ? '' : esc(label(k))}</span>`).join('');
+    const k = st[idx];
+    const tcf = layer === 'tc' ? tcFrames.find(f => f.key === k) : layer === 'swipe' ? swB : (tcFrames.find(f => f.key === String(k)) || tcFrames[tcFrames.length - 1]);
+    if (tcf) $('tc').src = tcf.src;
+    $('wet').style.opacity = layer === 'wet' || layer === 'chg' ? 1 : 0;
+    if (layer === 'wet') $('wet').src = `img/wet_${k}.png`;
+    if (layer === 'chg') $('wet').src = 'img/wet_change.png';
+    $('swp').style.display = layer === 'swipe' ? 'block' : 'none';
+    if (layer === 'swipe' && swA) $('swp').src = swA.src;
+    $('swipe').hidden = layer !== 'swipe';
+    $('swl').textContent = swA ? `${base}` : ''; $('swr').textContent = swB ? `${swB.key === 'latest' ? 'Now' : swB.key}` : '';
+    svg.querySelectorAll('.bog').forEach(p => {
+      const a = layer === 'now' ? anomAt(p.dataset.id, idx) : null;
+      p.style.fill = a == null ? '' : anomCol(a); p.style.fillOpacity = a == null ? '' : .82;
+    });
+    const d = tcf ? new Date(tcf.date + 'T12:00:00') : null;
+    $('stamp').innerHTML = layer === 'tc'
+      ? `<b>${esc(k === 'latest' ? 'Latest clear view' : 'Summer ' + k)}</b>${d ? esc(d.toLocaleDateString('en-IE', {day: 'numeric', month: 'long', year: 'numeric'})) : ''}`
+      : layer === 'wet' ? `<b>Wetness, summer ${esc(k)}</b>median of all clear passes, June to August`
+      : layer === 'now' ? `<b>${idx === todayI ? 'Today' : idx > todayI ? 'Forecast' : 'Estimated'}, ${esc(dayLabel(k, {weekday: 'short', day: 'numeric', month: 'short'}))}</b>predicted bog wetness against normal for the time of year`
+      : layer === 'swipe' ? `<b>Before and after</b>drag the handle: summer ${esc(base)} against ${esc(swB?.key === 'latest' ? 'the latest view' : 'summer ' + swB?.key)}`
+      : `<b>Change, ${esc(base)} to ${esc(last)}</b>summer wetness, blue is wetter`;
+    $('legend').innerHTML = layer === 'tc' || layer === 'swipe'
+      ? `<span><i style="background:#7a4a2a"></i>bare milled peat</span><span><i style="background:#3f6b2f"></i>vegetation returning</span><span><i style="background:#7cc4ff"></i>Grand Canal and rivers</span><span><i style="background:#7cc4ff;border-radius:50%;width:10px"></i>live river gauge</span>`
+      : layer === 'wet'
+      ? `<span><i style="background:linear-gradient(90deg,#7a4a2a,#c4965c,#d6d278,#58aa6e,#28a0be,#1e5ac8)"></i>dry peat → wet bog</span>`
+      : layer === 'now'
+      ? `<span><i style="background:linear-gradient(90deg,#b8551f,#efece2,#1e6fd0)"></i>drier → wetter than normal</span><span>model estimate from weather since each bog's last clear pass; press ▶ to run the last 30 days and the next 7</span>`
+      : `<span><i style="background:linear-gradient(90deg,#b25028,#e6be96,#f0f0e6,#aadceb,#146ec8)"></i>drier → wetter since ${esc(base)}</span>`;
+    ['tc', 'wet', 'chg', 'swipe', 'now'].forEach(l => $('l-' + l).setAttribute('aria-pressed', l === layer));
+    placeSwipe();
+  }
+  const setLayer = l => { layer = l; idx = l === 'wet' ? wetYears.length - 1 : l === 'tc' ? tcFrames.length - 1 : l === 'now' ? todayI : 0; stopPlay(); render(); };
+  $('l-tc').onclick = () => setLayer('tc'); $('l-wet').onclick = () => setLayer('wet'); $('l-chg').onclick = () => setLayer('chg');
+  $('l-swipe').onclick = () => setLayer('swipe'); $('l-now').onclick = () => setLayer('now');
+  // before/after handle: swX is the handle's position as a share of the visible map width
+  let swX = 0.5;
+  function placeSwipe() {
+    if (layer !== 'swipe') return;
+    const r = map.getBoundingClientRect(); if (!r.width) return;
+    const f = Math.min(1, Math.max(0, (swX * r.width - tx) / (k * r.width)));
+    $('swp').style.clipPath = `inset(0 ${((1 - f) * 100).toFixed(2)}% 0 0)`;
+    $('swbar').style.left = $('knob').style.left = (swX * 100) + '%';
+  }
+  const knob = $('knob');
+  knob.addEventListener('pointerdown', e => { e.stopPropagation(); knob.setPointerCapture(e.pointerId); knob.dataset.drag = 1; });
+  knob.addEventListener('pointermove', e => { if (!knob.dataset.drag) return; e.stopPropagation(); const r = map.getBoundingClientRect(); swX = Math.min(.98, Math.max(.02, (e.clientX - r.left) / r.width)); placeSwipe(); });
+  const kup = e => { delete knob.dataset.drag; };
+  knob.addEventListener('pointerup', kup); knob.addEventListener('pointercancel', kup);
+  knob.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); swX = Math.min(.98, Math.max(.02, swX + (e.key === 'ArrowLeft' ? -.04 : .04))); placeSwipe(); } });
+  $('year').oninput = e => { idx = +e.target.value; render(); };
+  let timer = null;
+  const stopPlay = () => { clearInterval(timer); timer = null; $('play').textContent = '▶'; $('play').setAttribute('aria-label', 'Play timelapse'); };
+  $('play').onclick = () => {
+    if (timer) return stopPlay();
+    if (layer === 'chg') setLayer('wet');
+    const n = stops().length; if (idx >= n - 1) idx = -1;
+    $('play').textContent = '❚❚'; $('play').setAttribute('aria-label', 'Pause timelapse');
+    const stepf = () => { idx++; if (idx >= stops().length) { idx = stops().length - 1; render(); return stopPlay(); } render(); };
+    stepf(); timer = setInterval(stepf, matchMedia('(prefers-reduced-motion: reduce)').matches ? 2200 : 1100);
+  };
+  idx = tcFrames.length - 1; render();
+  const first = preload(tcFrames.length ? tcFrames[tcFrames.length - 1].src : '');
+  const unload = () => $('loading')?.remove();
+  first.onload = unload; if (first.complete) unload();
+
+  // pan & zoom
+  let k = 1, tx = 0, ty = 0;
+  const apply = () => {
+    const r = map.getBoundingClientRect();
+    k = Math.min(8, Math.max(1, k));
+    tx = Math.min(0, Math.max(r.width - r.width * k, tx)); ty = Math.min(0, Math.max(r.height - r.height * k, ty));
+    stage.style.transform = `translate(${tx}px,${ty}px) scale(${k})`;
+    svg.style.setProperty('--k', k);
+    placeSwipe();
+  };
+  const zoomAt = (f, cx, cy) => { const nk = Math.min(8, Math.max(1, k * f)); tx = cx - (cx - tx) * nk / k; ty = cy - (cy - ty) * nk / k; k = nk; apply(); };
+  map.addEventListener('wheel', e => { if (e.target.closest('.tour')) return; e.preventDefault(); const r = map.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - r.left, e.clientY - r.top); }, {passive: false});
+  const mid = () => { const r = map.getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
+  $('zin').onclick = () => zoomAt(1.5, ...mid()); $('zout').onclick = () => zoomAt(1 / 1.5, ...mid()); $('zre').onclick = () => { k = 1; tx = ty = 0; apply(); };
+  let drag = null, moved = 0;
+  map.addEventListener('pointerdown', e => { if (e.target.closest('.zoom, .tour, .swipe')) return; drag = [e.clientX - tx, e.clientY - ty]; moved = 0; map.classList.add('drag'); map.setPointerCapture(e.pointerId); });
+  map.addEventListener('pointermove', e => {
+    if (drag) { moved += Math.abs(e.movementX) + Math.abs(e.movementY); tx = e.clientX - drag[0]; ty = e.clientY - drag[1]; apply(); }
+    const t = e.target.closest?.('.bog'); const tip = $('tip');
+    if (t && !drag) {
+      const b = bogs.find(x => x.id === t.dataset.id); const r = map.getBoundingClientRect();
+      tip.innerHTML = `<b>${esc(b.name)}</b>${fmt(b.area_ha)} ha · ${esc(b.km)} km from Edenderry<br>${trendText(b)}`;
+      tip.style.display = 'block';
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      tip.style.left = Math.min(x + 14, r.width - 250) + 'px'; tip.style.top = Math.min(y + 14, r.height - 90) + 'px';
+    } else tip.style.display = 'none';
+  });
+  const end = e => { if (!drag) return; drag = null; map.classList.remove('drag'); if (moved < 6) { const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('.bog'); if (t) select(t.dataset.id, true); } };
+  map.addEventListener('pointerup', end); map.addEventListener('pointercancel', end);
+  map.addEventListener('pointerleave', () => $('tip').style.display = 'none');
+  const ro = new ResizeObserver(apply); ro.observe(map);
+  function flyTo(b) {
+    const r = map.getBoundingClientRect(); k = Math.min(5, Math.max(2, Math.sqrt(totalHa / b.area_ha) / 2.2));
+    tx = r.width / 2 - b.cx / W * r.width * k; ty = r.height / 2 - b.cy / H * r.height * k; apply();
+  }
+
+  /* ---------- live ---------- */
+  const spark = (pts, color, area) => {
+    if (!pts || pts.length < 2) return '';
+    const v = pts.map(p => p[1]), lo = Math.min(...v), hi = Math.max(...v), n = v.length;
+    const xy = v.map((y, i) => `${(i / (n - 1) * 300).toFixed(1)},${(60 - (y - lo) / ((hi - lo) || 1) * 54 - 3).toFixed(1)}`);
+    return `<svg viewBox="0 0 300 64" preserveAspectRatio="none">${area ? `<path d="M0,64L${xy.join('L')}L300,64Z" fill="${color}" fill-opacity=".15"/>` : ''}<polyline points="${xy.join(' ')}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+  };
+  const bars = (vals, color) => {
+    if (!vals || !vals.length) return ''; const hi = Math.max(1, ...vals), w = 300 / vals.length;
+    return `<svg viewBox="0 0 300 64" preserveAspectRatio="none">${vals.map((v, i) => `<rect x="${(i * w + .5).toFixed(1)}" y="${(64 - v / hi * 60).toFixed(1)}" width="${(w - 1).toFixed(1)}" height="${(v / hi * 60).toFixed(1)}" fill="${color}"/>`).join('')}</svg>`;
+  };
+  if (live) {
+    const when = new Date(live.fetched.replace('Z', ':00Z'));
+    $('livenote').innerHTML = `<span class="dot"></span>Snapshot taken ${esc(when.toLocaleString('en-IE', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}))} from public real-time services. Refreshed every morning.`;
+    const c = [];
+    const fig = live.rivers?.['14004'];
+    if (fig?.latest) {
+      const pos = (fig.latest[1] - fig.min30) / ((fig.max30 - fig.min30) || 1);
+      c.push(`<div class="card"><span class="k">Figile River at Clonbulloge, 10 km south</span><span class="v">${fmt(fig.latest[1], 2)}<small>m</small></span><span class="src">${pos > .66 ? 'high' : pos < .33 ? 'low' : 'middle'} of its 30-day range (${fmt(fig.min30, 2)} to ${fmt(fig.max30, 2)} m) · OPW</span>${spark(fig.series, '#2f8fe0', 1)}</div>`);
+    }
+    if (live.forecast) {
+      c.push(`<div class="card"><span class="k">Rain forecast, next 48 hours</span><span class="v">${fmt(live.forecast_rain_48h, 1)}<small>mm</small></span><span class="src">hourly, Met Éireann HARMONIE for Edenderry</span>${bars(live.forecast.map(f => f[2]), '#2f8fe0')}</div>`);
+    }
+    if (live.soil?.length) {
+      const s = live.soil[live.soil.length - 1][1];
+      c.push(`<div class="card"><span class="k">Topsoil moisture now</span><span class="v">${fmt(s * 100)}<small>% by volume</small></span><span class="src">${fmt(live.rain30)} mm rain in the last 30 days · Open-Meteo</span>${spark(live.soil, '#8db83b', 1)}</div>`);
+    }
+    if (live.obs?.length) {
+      const obs = live.obs.slice().sort((a, b) => a.reportTime.localeCompare(b.reportTime));
+      const o = obs[obs.length - 1];
+      c.push(`<div class="card"><span class="k">Mullingar weather station, ${esc(o.reportTime)}</span><span class="v">${esc(o.temperature)}<small>°C</small></span><span class="src">${esc(o.weatherDescription || '')} · wind ${esc(o.windSpeed)} km/h · humidity ${esc(o.humidity)}% · Met Éireann</span>${spark(obs.map((x, i) => [i, +x.temperature]), '#c26a2e')}</div>`);
+    }
+    $('livegrid').innerHTML = c.join('');
+  }
+
+  /* ---------- explorer ---------- */
+  function trendText(b) {
+    if (b.d == null) return 'Not enough clear summer passes to compare';
+    const w = b.trend === 'wetter' ? `<span class="up">wetter</span>` : b.trend === 'drier' ? `<span class="down">drier</span>` : 'about the same';
+    return `${esc(last)} growing season ${w} than ${esc(base)} (${b.d > 0 ? '+' : ''}${fmt(b.d, 3)} NDMI)`;
+  }
+  const maxD = Math.max(.05, ...measured.map(b => Math.abs(b.d)));
+  const sorted = bogs.slice().sort((a, b) => (b.d ?? -9) - (a.d ?? -9));
+  let sel = null;
+  function list() {
+    const q = $('q').value.trim().toLowerCase();
+    $('rank').innerHTML = sorted.filter(b => !q || (b.name + ' ' + b.near + ' ' + (b.also || []).join(' ')).toLowerCase().includes(q)).map(b => {
+      const w = b.d == null ? 0 : Math.abs(b.d) / maxD * 50;
+      const bar = b.d == null ? '' : `<i style="${b.d >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%;background:${b.d >= 0 ? 'var(--wet)' : 'var(--dry)'}"></i>`;
+      return `<li><button data-id="${esc(b.id)}" aria-current="${b.id === sel}"><span class="n">${esc(b.name)}<small>${fmt(b.area_ha)} ha · ${esc(b.km)} km away</small></span><span class="div" title="${b.d == null ? 'no data' : fmt(b.d, 3)}">${bar}</span></button></li>`;
+    }).join('') || '<li style="padding:14px 6px;color:var(--dim)">No bog matches that search.</li>';
+  }
+  $('q').oninput = list;
+  $('rank').onclick = e => { const t = e.target.closest('button[data-id]'); if (t) select(t.dataset.id, false); };
+
+  function select(id, fromMap) {
+    sel = id; const b = bogs.find(x => x.id === id); if (!b) return;
+    svg.querySelectorAll('.bog').forEach(p => p.classList.toggle('sel', p.dataset.id === id));
+    list();
+    const pct = v => v == null ? '–' : fmt(v * 100, 1) + '%';
+    const delta = (a, z, inv) => { if (a == null || z == null) return ''; const d = (z - a) * 100; const good = inv ? d < 0 : d > 0; return `<span class="${Math.abs(d) < .5 ? '' : good ? 'up' : 'down'}">${d > 0 ? '+' : ''}${fmt(d, 1)} pts</span>`; };
+    $('detail').innerHTML = `
+      <h3 style="font-size:clamp(24px,2.6vw,30px)">${esc(b.name)}</h3>
+      <p class="meta">${fmt(b.area_ha)} ha · ${esc(b.km)} km from Edenderry, near ${esc(b.near)}${b.also?.length ? ' · also mapped as ' + esc(b.also.join(', ')) : ''}${b.osm_named ? '' : ' · unnamed on OpenStreetMap'}</p>
+      <p style="margin-top:12px">${trendText(b)}</p>
+      <div class="stats">
+        <div class="stat"><b>${b.z ? fmt(b.z.ndmi, 2) : '–'}</b><span>wetness (NDMI) ${b.d != null ? `<span class="${b.trend === 'wetter' ? 'up' : b.trend === 'drier' ? 'down' : ''}">${b.d > 0 ? '+' : ''}${fmt(b.d, 2)}</span>` : ''}</span></div>
+        <div class="stat"><b>${pct(b.z?.bare)}</b><span>bare peat in ${esc(last)} ${delta(b.a?.bare, b.z?.bare, true)}</span></div>
+        <div class="stat"><b>${b.z ? fmt(b.z.ndvi, 2) : '–'}</b><span>greenness (NDVI) ${b.a && b.z ? `<span class="${b.z.ndvi > b.a.ndvi ? 'up' : 'down'}">${b.z.ndvi > b.a.ndvi ? '+' : ''}${fmt(b.z.ndvi - b.a.ndvi, 2)}</span>` : ''}</span></div>
+      </div>
+      ${facts(b)}
+      <svg id="chart" role="img" aria-label="Wetness of ${esc(b.name)} on every clear satellite pass since 2018, with yearly summer medians and monthly rainfall"></svg>
+      <p class="src" style="margin:8px 0 14px">Dots: each clear pass (blue, May to September). Line: growing-season median, from ${b.a?.n ?? 0} passes in ${esc(base)} and ${b.z?.n ?? 0} in ${esc(last)}. Bars: monthly rainfall at Mullingar (Met Éireann).</p>
+      <button class="btn" id="fly">Show on the map</button>`;
+    $('fly').onclick = () => { flyTo(b); $('map').scrollIntoView({behavior: 'smooth', block: 'center'}); };
+    draw(b);
+    if (fromMap) $('detail').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  }
+
+  function facts(b) {
+    const out = [];
+    const n = nowc[b.id];
+    if (n) {
+      const a = n.p50[n.today_i] - n.normal[n.today_i];
+      const word = a > 0.01 ? '<span class="up">wetter than normal</span>' : a < -0.01 ? '<span class="down">drier than normal</span>' : 'about normal';
+      const pts = n.days.map((d, i) => [i, n.p50[i] - n.normal[i]]);
+      out.push(['Today (estimated)', `${word} for the time of year: ${fmt(n.p50[n.today_i], 2)} (80% range ${fmt(n.p10[n.today_i], 2)} to ${fmt(n.p90[n.today_i], 2)}) against a normal ${fmt(n.normal[n.today_i], 2)}. Last clear pass ${esc(n.last_seen ? dayLabel(n.last_seen[0], {day: 'numeric', month: 'short', year: 'numeric'}) : 'unknown')}.${spark(pts, '#2f8fe0', 0)}`]);
+    }
+    const t = trends[b.id];
+    if (t && t.status && t.wet_per_yr != null) {
+      const col = t.status === 'Recovering' ? 'up' : t.status === 'Declining' ? 'down' : '';
+      let txt = `<span class="${col}"><b>${esc(t.status)}</b></span>: wetness ${t.wet_per_yr > 0 ? '+' : ''}${fmt(t.wet_per_yr, 3)} a year (95% CI ${fmt(t.wet_ci[0], 3)} to ${fmt(t.wet_ci[1], 3)}); bare peat ${t.bare_per_yr > 0 ? '+' : ''}${fmt(t.bare_per_yr, 1)} points a year (${fmt(t.bare_ci[0], 1)} to ${fmt(t.bare_ci[1], 1)}), over ${t.years.length} seasons.`;
+      if (typeof t.bare5_year === 'number') txt += ` At this rate bare peat falls under 5% around <b>${t.bare5_year}</b>${t.bare5_range?.[0] && t.bare5_range[0] !== t.bare5_range[1] ? ` (${t.bare5_range[0]} to ${t.bare5_range[1] ?? 'later'})` : ''}.`;
+      else if (t.bare5_year === 'reached') txt += ' Bare peat is already under 5%.';
+      out.push(['Trend since 2018', txt]);
+    }
+    const c = carbon?.per_bog?.[b.id];
+    if (c) out.push(['Carbon', c.counted_ha > 0 ? `About ${fmt(c.counted_ha)} ha re-vegetated and wetter: roughly <b>${fmt(c.t_central)} t CO₂e a year</b> avoided (central estimate).` : c.greened_ha > 0 ? `${fmt(c.greened_ha)} ha re-vegetated, but the bog isn't wetter, so it isn't counted.` : 'No net loss of bare peat to count.']);
+    const w = wild[b.id];
+    if (w) out.push(['Wildlife', `${fmt(w.records)} records, ${fmt(w.species)} species since 2000${w.notable.length ? `<div class="chips">${w.notable.map(x => `<span>${esc(x.name)}</span>`).join('')}</div>` : '. No bog specialists recorded yet.'}`]);
+    const al = (impact?.alerts || []).filter(x => x.bog === b.id);
+    if (al.length) out.push(['Alerts', al.map(x => esc(x.text)).join('<br>')]);
+    return out.length ? `<div class="facts">${out.map(([k, v]) => `<div><span>${k}</span><span>${v}</span></div>`).join('')}</div>` : '';
+  }
+
+  function draw(b) {
+    const el = $('chart'); if (!el) return;
+    const w = el.clientWidth || 600, h = 300, L = 40, R = 10, T = 12, B = 28, rainH = 54;
+    const s = series?.[b.id]; if (!s) { el.innerHTML = `<text x="10" y="30">No clear passes for this bog.</text>`; return; }
+    const t0 = new Date('2018-01-01').getTime(), t1 = new Date(`${(+last) + 1}-01-01`).getTime();
+    const X = d => L + (new Date(d + (d.length === 7 ? '-15' : '') + 'T12:00:00').getTime() - t0) / (t1 - t0) * (w - L - R);
+    const vals = s.ndmi, lo = Math.min(-0.15, ...vals), hi = Math.max(0.45, ...vals);
+    const Y = v => T + (1 - (v - lo) / (hi - lo)) * (h - T - B - rainH);
+    let g = '';
+    for (let v = Math.ceil(lo * 10) / 10; v <= hi; v += 0.1) g += `<line x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, 1)}</text>`;
+    for (let y = 2018; y <= +last; y++) { const x = X(`${y}-01-01`); g += `<line x1="${x}" x2="${x}" y1="${T}" y2="${h - B}" stroke="var(--line)"/><text x="${X(y + '-07-01')}" y="${h - 8}" text-anchor="middle">${innerWidth < 520 ? "'" + String(y).slice(2) : y}</text>`; }
+    const rmax = Math.max(1, ...Object.values(rainM)), bw = Math.max(1, (w - L - R) / ((+last - 2017) * 12) - 1);
+    Object.entries(rainM).forEach(([m, v]) => { if (m < '2018') return; const hh = v / rmax * (rainH - 6); g += `<rect x="${X(m) - bw / 2}" y="${h - B - hh}" width="${bw}" height="${hh}" fill="#7cc4ff" fill-opacity=".55"/>`; });
+    s.d.forEach((d, i) => { const summerP = /-0[5-9]-/.test(d); g += `<circle cx="${X(d)}" cy="${Y(vals[i])}" r="${summerP ? 3 : 2.2}" fill="${summerP ? 'var(--wet)' : 'var(--dim)'}" fill-opacity="${summerP ? .9 : .4}"/>`; });
+    const ys = Object.entries(b.s).sort();
+    if (ys.length > 1) g += `<polyline fill="none" stroke="var(--ink)" stroke-width="2.5" points="${ys.map(([y, v]) => `${X(y + '-07-15')},${Y(v.ndmi)}`).join(' ')}"/>`;
+    ys.forEach(([y, v]) => g += `<circle cx="${X(y + '-07-15')}" cy="${Y(v.ndmi)}" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`);
+    g += `<text x="${L}" y="${T - 2}" style="font-weight:600">wetness (NDMI)</text>`;
+    el.innerHTML = g;
+  }
+  const cro = new ResizeObserver(() => { const b = bogs.find(x => x.id === sel); if (b) draw(b); });
+  cro.observe($('detail'));
+  list();
+  const start = wetter.slice().sort((a, b) => b.area_ha - a.area_ha)[0] || sorted[0];
+  if (start) select(start.id, false);
+  if (measured.length) {
+    $('exh').textContent = `${wetter.length} bogs wetter, ${measured.filter(b => b.trend === 'drier').length} drier, ${measured.filter(b => b.trend === 'steady').length} about the same`;
+    $('exl').textContent = `Change in median wetness over the May to September growing season, ${base} to ${last}; within ±${STEADY} counts as about the same. Pick a bog to see every reading since 2018.`;
+  }
+
+  /* ---------- validation ---------- */
+  if (val?.classes?.length) {
+    const vs = val.classes.map(c => c.ndmi), lo = Math.min(...vs) - 0.05, hi = Math.max(...vs);
+    const col = ['#7a4a2a', '#a8703f', '#c4965c', '#8db83b', '#3f8f4f', '#2f8fe0'];
+    $('vbars').innerHTML = val.classes.map((c, i) => `<div class="vrow"><span>${esc(c.ecotope)}</span><span class="bar" style="width:${((c.ndmi - lo) / (hi - lo) * 100).toFixed(1)}%;background:${col[i] || '#888'}"></span><b>${c.ndmi > 0 ? '+' : ''}${fmt(c.ndmi, 2)}</b></div>`).join('');
+    const core = val.classes.filter(c => c.ecotope !== 'Open water');
+    const top = core.reduce((a, c) => c.ndmi > a.ndmi ? c : a, core[0]);
+    const rest = core.filter(c => c !== top), gap = top.ndmi - Math.max(...rest.map(c => c.ndmi));
+    $('valh').textContent = val.monotonic ? 'The satellite ranks Cloncrow’s zones exactly as the ecologists did'
+      : top.ecotope === 'Sub-central' ? 'The satellite picks out the wettest living bog, not the finer zones' : 'The satellite only partly agrees with the ecologists';
+    $('vall').textContent = `NPWS ecologists walked Cloncrow Bog in 2023 and mapped its zones from bare peat to the wettest living bog. Measured from space, the sub-central zone (actively growing, wettest) stands clearly apart, ${fmt(gap, 2)} above any drier zone. The drier zones overlap each other, so the index tracks big shifts in wetness, not fine habitat detail.`;
+    $('valsrc').textContent = `Mean summer-2023 wetness (NDMI) per ecotope, ${val.passes_used} clear passes at 10 m; typical pass-to-pass spread ±0.02 to 0.03. Open water reads low because water absorbs both bands. Source: ${val.survey}.`;
+  }
+  /* ---------- forecasts ---------- */
+  const bogById = id => bogs.find(b => b.id === id);
+  function riverSvg(rv) {
+    const rec = rv.recent || [], fc = rv.forecast || [];
+    if (rec.length < 2) return '';
+    const W2 = 600, H2 = 210, L = 38, R = 10, T = 12, B = 22, RH = 36;
+    const t = s => new Date(s).getTime();
+    const t0 = t(rec[0][0]), tn = t(rv.issued), t1 = t(fc.length ? fc[fc.length - 1].t : rv.issued);
+    const X = s => L + (t(s) - t0) / (t1 - t0) * (W2 - L - R);
+    const vals = rec.map(r => r[1]).concat(fc.flatMap(f => [f.p10, f.p90]));
+    let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * .12 || .05; lo -= pad; hi += pad;
+    const Y = v => T + (1 - (v - lo) / (hi - lo)) * (H2 - T - B - RH);
+    let g = '';
+    for (let i = 0; i <= 3; i++) { const v = lo + (hi - lo) * i / 3; g += `<line x1="${L}" x2="${W2 - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 5}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, 2)}</text>`; }
+    const d0 = new Date(rec[0][0]); d0.setUTCHours(0, 0, 0, 0);
+    for (let d = d0.getTime() + 86400000, n = 0; d < t1; d += 86400000, n++) {
+      const x = L + (d - t0) / (t1 - t0) * (W2 - L - R);
+      g += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H2 - B}" stroke="var(--line)" stroke-opacity=".6"/>`;
+      if (n % 2 === 0) g += `<text x="${x + 3}" y="${H2 - 7}">${esc(new Date(d + 43200000).toLocaleDateString('en-IE', {weekday: 'short', day: 'numeric'}))}</text>`;
+    }
+    const rain = rec.map(r => [r[0], r[2]]).concat(rv.rain_ahead || []);
+    const rmax = Math.max(1, ...rain.map(r => r[1])), bw = Math.max(1, (W2 - L - R) / ((t1 - t0) / 3600000));
+    rain.forEach(([s, v]) => { if (!v) return; const hh = v / rmax * (RH - 6); g += `<rect x="${X(s) - bw / 2}" y="${H2 - B - hh}" width="${bw}" height="${hh}" fill="#7cc4ff" fill-opacity="${t(s) > tn ? .5 : .9}"/>`; });
+    const fcp = [{t: rv.issued, p10: rv.now, p50: rv.now, p90: rv.now}, ...fc];
+    g += `<path d="M${fcp.map(f => `${X(f.t)},${Y(f.p90)}`).join('L')}L${fcp.slice().reverse().map(f => `${X(f.t)},${Y(f.p10)}`).join('L')}Z" fill="var(--wet)" fill-opacity=".18"/>`;
+    g += `<polyline points="${rec.map(r => `${X(r[0])},${Y(r[1])}`).join(' ')}" fill="none" stroke="var(--wet)" stroke-width="2.4"/>`;
+    g += `<polyline points="${fcp.map(f => `${X(f.t)},${Y(f.p50)}`).join(' ')}" fill="none" stroke="var(--wet)" stroke-width="2.4" stroke-dasharray="6 4"/>`;
+    g += `<line x1="${X(rv.issued)}" x2="${X(rv.issued)}" y1="${T}" y2="${H2 - B}" stroke="var(--ink)" stroke-opacity=".55"/><text x="${X(rv.issued) + 5}" y="${T + 10}" style="font-weight:600;fill:var(--ink)">now</text>`;
+    g += `<text x="${L + 4}" y="${H2 - B - RH + 10}">rain, mm/h</text>`;
+    return `<svg class="big" viewBox="0 0 ${W2} ${H2}" style="height:auto;aspect-ratio:${W2}/${H2}" role="img" aria-label="Figile River level over the past week, solid line, and the 48-hour forecast, dashed line with shaded 80 percent range, with hourly rain below">${g}</svg>`;
+  }
+  if (river?.forecast?.length) {
+    const f48 = river.forecast[river.forecast.length - 1], f24 = river.forecast.find(f => f.h === 24);
+    const thr = river.thresholds || {};
+    const s24 = (river.skill || []).find(s => s.h === 24);
+    const stLabel = {normal: 'Normal', watch: 'Watch: may reach the top 5% of levels', high: 'High: may reach the top 1% of levels'}[river.status] || river.status;
+    $('rivercard').innerHTML = `<span class="k">Figile River at Clonbulloge, forecast for the next 48 hours <span class="pill ${esc(river.status)}">${esc(stLabel)}</span></span>
+      <span class="v">${fmt(f48.p50, 2)}<small>m in 48 h · now ${fmt(river.now, 2)} m</small></span>
+      <span class="src">80% range ${fmt(f48.p10, 2)} to ${fmt(f48.p90, 2)} m${f24 ? `; in 24 h ${fmt(f24.p50, 2)} m` : ''}. ${fmt(f48.rain_mm, 1)} mm of rain expected over the catchment. A level of ${fmt(thr.p95, 2)} m is reached only 5% of the time (since 2012); the highest on record is 2.06 m (1965).</span>
+      ${riverSvg(river)}
+      <span class="src">${s24 ? `On ${esc(river.test)}, years the model never saw, its typical 24-hour error was ${fmt(s24.mae_cm, 1)} cm, against ${fmt(s24.mae_persist_cm, 1)} cm for assuming the level stays put; on rising rivers ${fmt(s24.mae_rises_cm, 0)} cm against ${fmt(s24.mae_rises_persist_cm, 0)} cm. ` : ''}Trained on OPW's record and Open-Meteo rain. Not an official OPW flood warning.</span>`;
+  } else $('rivercard').hidden = true;
+
+  if (nowDays.length) {
+    const ids = Object.keys(nowc);
+    const meanA = nowDays.map((d, i) => [i, ids.reduce((t, id) => t + (anomAt(id, i) || 0), 0) / ids.length]);
+    const an = ids.map(id => anomAt(id, todayI));
+    const nW = an.filter(a => a > 0.01).length, nD = an.filter(a => a < -0.01).length;
+    const sk = nowcast.skill;
+    $('nowcard').innerHTML = `<span class="k">Bog wetness today, estimated</span>
+      <span class="v">${nW}<small>wetter</small> · ${nD}<small>drier</small></span>
+      <span class="src">than normal for the time of year, of ${ids.length} bogs, for ${esc(dayLabel(nowDays[todayI], {day: 'numeric', month: 'long'}))}, from the weather since each bog's last clear satellite pass.${sk ? ` Gets the direction right ${fmt(sk.direction_right * 100)}% of the time on unseen years.` : ''}</span>
+      ${spark(meanA, '#2f8fe0', 0)}
+      <span class="src">Average across all bogs: last 30 days and next 7</span>
+      <button class="linkbtn" id="seenow">See it on the map →</button>`;
+    $('seenow').onclick = () => { setLayer('now'); $('map').scrollIntoView({behavior: 'smooth', block: 'center'}); };
+  } else $('nowcard').hidden = true;
+
+  const fire = impact?.fire;
+  if (fire) {
+    const fuel = (impact.fuel || []).slice(0, 3).map(f => bogById(f.bog)).filter(Boolean);
+    $('firecard').innerHTML = `<span class="k">Fire weather today</span>
+      <span class="v">${esc(fire.today.class)}<small>FWI ${fmt(fire.today.fwi, 1)}</small></span>
+      <span class="src">Highest in the next 7 days: ${esc(fire.peak7.class)} (${fmt(fire.peak7.fwi, 1)}, ${esc(dayLabel(fire.peak7.d, {weekday: 'short', day: 'numeric', month: 'short'}))}). Canadian Fire Weather Index, the index EFFIS uses for Europe, at Edenderry.</span>
+      ${spark(fire.series.map((x, i) => [i, x.fwi]), '#c26a2e', 1)}
+      <span class="src">Most exposed peat in a dry spring: ${fuel.map(b => esc(b.name)).join(', ')}. Bog fires mostly happen from March to September.</span>`;
+  } else $('firecard').hidden = true;
+
+  /* ---------- impact ---------- */
+  if (carbon) {
+    const S = carbon.scenarios, vals = Object.values(S).map(s => s.t_per_year);
+    const lo = Math.min(0, ...vals), hi = Math.max(...vals), span = hi - lo || 1, z = (-lo / span * 100).toFixed(1);
+    const row = (name, s, col) => { const w = Math.abs(s.t_per_year) / span * 100, left = s.t_per_year >= 0 ? z : (z - w); return `<div class="scen" style="--z:${z}%"><span>${name}</span><span class="track"><i style="left:${left}%;width:${w.toFixed(1)}%;background:${col}"></i></span><b>${s.t_per_year > 0 ? '+' : ''}${fmt(round100(s.t_per_year))} t</b></div>`; };
+    const co2 = carbon.co2_and_doc_only, ef = carbon.ef;
+    const efRow = (k, n) => `<tr><td>${n}</td><td>${fmt(ef[k].co2, 2)}</td><td>${fmt(ef[k].doc, 2)}</td><td>${fmt(ef[k].ch4, 2)}</td><td>${fmt(ef[k].n2o, 2)}</td><td><b>${fmt(ef[k].total, 2)}</b></td></tr>`;
+    $('carbon').innerHTML = `<h3>Carbon kept in the ground</h3>
+      <div class="big">≈${fmt(round100(S.central.t_per_year))} t <small>CO₂e a year, central estimate</small></div>
+      <p>${fmt(carbon.area_counted_ha)} ha of bare peat has re-vegetated on bogs that also got wetter between ${esc(carbon.years[0])} and ${esc(carbon.years[1])}. Drained bare peat breathes out carbon; rewetted peat mostly stops, but gives off some methane.</p>
+      ${row('High', S.high, '#2f8fe0')}${row('Central', S.central, '#2f8fe0')}${row('Low', S.low, '#c26a2e')}
+      <p class="src">The range is wide on purpose. On deep cutaway, where the remaining peat is nutrient-rich, methane can cancel the gain over 100 years (low case). The carbon dioxide saving alone is positive in every case: ${fmt(round100(co2.low))} to ${fmt(round100(co2.high))} t a year.</p>
+      <details><summary>Emission factors used (t CO₂e per ha per year)</summary>
+        <table class="ef"><tr><th></th><th>CO₂</th><th>DOC</th><th>CH₄</th><th>N₂O</th><th>Total</th></tr>
+        ${efRow('drained_ireland', 'Drained, Ireland')}${efRow('drained_ipcc', 'Drained, IPCC')}${efRow('rewet_poor', 'Rewetted, nutrient-poor')}${efRow('rewet_rich', 'Rewetted, nutrient-rich')}</table>
+        <p class="src">Low: Ireland drained → nutrient-rich rewetted. Central: Ireland drained → nutrient-poor. High: IPCC drained → nutrient-poor. Sources: IPCC 2013 Wetlands Supplement, Tables 2.1–2.5 and 3.1–3.3; Ireland's National Inventory Document 2026 (EPA), 1.7 t CO₂-C/ha/yr for industrial extraction; GWP100 from AR5 (CH₄ 28, N₂O 265). Indicative Tier 1 estimate, not a verified carbon credit.</p>
+      </details>`;
+  } else $('carbon').hidden = true;
+
+  if (impact?.trend_counts) {
+    const c = impact.trend_counts, tot = Object.values(c).reduce((a, b) => a + b, 0) || 1;
+    const parts = [['Recovering', '#2f8fe0'], ['No clear trend', '#c9c1b6'], ['Mixed signals', '#d9b24a'], ['Declining', '#c26a2e'], ['Too few years', '#e6e1da']].filter(([k]) => c[k]);
+    const soon = Object.entries(trends).filter(([, t]) => typeof t.bare5_year === 'number').sort((a, b) => a[1].bare5_year - b[1].bare5_year).slice(0, 5);
+    $('trends').innerHTML = `<h3>Which bogs are on a clear path</h3>
+      <div class="big">${fmt(c.Recovering || 0)} <small>of ${tot} bogs recovering</small></div>
+      <p>A straight-line trend through every growing season since 2018. A bog is only called recovering or declining when the 95% confidence interval rules out "no change" and the change is big enough to matter.</p>
+      <div class="stack">${parts.map(([k, col]) => `<i style="flex:${c[k]};background:${col}" title="${esc(k)}: ${c[k]}"></i>`).join('')}</div>
+      <div class="keys">${parts.map(([k, col]) => `<span><i style="background:${col}"></i>${esc(k)} ${c[k]}</span>`).join('')}</div>
+      ${soon.length ? `<p style="margin-top:14px"><b>Bare peat under 5% soonest, at the current rate</b></p><ul class="list">${soon.map(([id, t]) => { const b = bogById(id); return b ? `<li><button data-bog="${esc(id)}">${esc(b.name)}</button>: about ${t.bare5_year}${t.bare5_range?.[0] && t.bare5_range[0] !== t.bare5_range[1] ? ` (${t.bare5_range[0]} to ${t.bare5_range[1] ?? 'later'})` : ''}, falling ${fmt(-t.bare_per_yr, 1)} points a year</li>` : ''; }).join('')}</ul>` : ''}`;
+  } else $('trends').hidden = true;
+
+  if (impact) {
+    const al = impact.alerts || [];
+    const declining = Object.entries(trends).filter(([, t]) => t.status === 'Declining');
+    const fuel = (impact.fuel || []).slice(0, 5);
+    $('watch').innerHTML = `<h3>Watch list</h3>
+      <div class="big">${al.length} <small>${al.length === 1 ? 'alert' : 'alerts'} now</small></div>
+      <p>${al.length ? 'Raised automatically from the latest satellite data:' : 'No bog gained 5 points of bare peat in its latest summer, none had a summer drier than its normal range, and no recent clear pass was unusually dry for the time of year.'}</p>
+      ${al.length ? `<ul class="list">${al.map(a => { const b = bogById(a.bog); return `<li><button data-bog="${esc(a.bog)}">${esc(b?.name || a.bog)}</button>: ${esc(a.text)}</li>`; }).join('')}</ul>` : ''}
+      ${declining.length ? `<p style="margin-top:14px"><b>Declining trend</b></p><ul class="list">${declining.map(([id, t]) => `<li><button data-bog="${esc(id)}">${esc(bogById(id)?.name || id)}</button>: wetness ${fmt(t.wet_per_yr, 3)} a year, bare peat ${t.bare_per_yr > 0 ? '+' : ''}${fmt(t.bare_per_yr, 1)} points a year</li>`).join('')}</ul>` : ''}
+      <p style="margin-top:14px"><b>Most bare peat, so most exposed to fire and erosion</b></p>
+      <ul class="list">${fuel.map(f => `<li><button data-bog="${esc(f.bog)}">${esc(bogById(f.bog)?.name || f.bog)}</button>: ${fmt(f.bare * 100)}% bare in its latest summer</li>`).join('')}</ul>`;
+  } else $('watch').hidden = true;
+
+  if (wildlife?.bogs) {
+    const ws = Object.entries(wild), recs = ws.reduce((t, [, v]) => t + v.records, 0);
+    const sp = {};
+    ws.forEach(([id, v]) => v.notable.forEach(n => { (sp[n.name] = sp[n.name] || {n: 0, g: n.group}).n++; }));
+    const top = ws.slice().sort((a, b) => b[1].notable.length - a[1].notable.length || b[1].records - a[1].records).slice(0, 4);
+    $('wild').innerHTML = `<h3>Wildlife recorded on these bogs</h3>
+      <div class="big">${fmt(recs)} <small>records since ${wildlife.since}</small></div>
+      <p>Bog specialists recorded inside the bog outlines, and on how many bogs:</p>
+      <div class="chips">${Object.entries(sp).sort((a, b) => b[1].n - a[1].n).map(([n, v]) => `<span>${esc(n)} <b>${v.n}</b></span>`).join('')}</div>
+      <p style="margin-top:14px"><b>Richest in bog specialists</b></p>
+      <ul class="list">${top.map(([id, v]) => `<li><button data-bog="${esc(id)}">${esc(bogById(id)?.name || id)}</button>: ${v.notable.length} specialists, ${fmt(v.species)} species in ${fmt(v.records)} records</li>`).join('')}</ul>
+      <p class="src" style="margin-top:12px">GBIF.org occurrence records, accessed ${esc(wildlife.accessed)}, including National Biodiversity Data Centre data. Records reflect where people have looked; sensitive species may be blurred or withheld.</p>`;
+  } else $('wild').hidden = true;
+  $('impact').addEventListener('click', e => { const t = e.target.closest('button[data-bog]'); if (t) { select(t.dataset.bog, false); $('bogs').scrollIntoView({behavior: 'smooth'}); } });
+
+  /* ---------- evidence ---------- */
+  {
+    const rows = [];
+    const sk = nowcast?.skill, rs = river?.skill || [], r24 = rs.find(s => s.h === 24), r48 = rs.find(s => s.h === 48), r6 = rs.find(s => s.h === 6);
+    rows.push(['Bogs are wetter / less bare than in ' + base,
+      `Median wetness (NDMI) and bare-peat share over May to September, every clear Sentinel-2 pass, ${base} against ${last}. Rainfall shown alongside.`,
+      val ? `Checked against the NPWS 2023 ground survey of Cloncrow Bog: the wettest living zone stands clearly apart from all drier zones.` : '',
+      `Surface moisture, not water table. ${base} has fewer clear passes than ${last}. Drier zones are not told apart.`]);
+    if (qa) rows.push(['Clean satellite readings',
+      `Cloud and shadow removed per pixel (ESA scene classification); a bog is only read when at least half of it is clear.`,
+      `<span class="ok">${fmt(qa.readings_kept)} of ${fmt(qa.readings_in)} readings kept.</span> Removed: ${qa.removed.impossible} impossible values, ${qa.removed.outlier} outliers, ${qa.removed.bad_scene} on ${qa.bad_dates.length} frost or snow dates.`,
+      `Rules are fixed and written down; nothing was removed by hand.`]);
+    if (sk) rows.push(['Daily bog wetness (today and next 7 days)',
+      `Gradient-boosted model: weather at each bog (rain over 7 to 90 days, evaporation, water balance, temperature), season, and the bog's last clear reading.`,
+      `Each year 2018–2026 left out in turn and predicted blind (${fmt(sk.n)} readings). <span class="ok">Error ${fmt(sk.mae, 3)}</span> against ${fmt(sk.mae_seasonal, 3)} for "normal for the time of year" and ${fmt(sk.mae_last, 3)} for "same as last reading". Direction right ${fmt(sk.direction_right * 100)}%. The 80% range held ${fmt(sk.cover80 * 100)}% of the time.`,
+      `Explains about ${fmt(sk.r2_anomaly * 100)}% of the ups and downs around normal, so it is a guide between satellite passes, not a substitute for them.`]);
+    if (r24) rows.push(['Figile River forecast',
+      `One model per lead time (6 to 48 h) on the hourly OPW record since 2012 and catchment rain; 80% range calibrated on 2022.`,
+      `Trained 2012–2021, tested blind on ${esc(river.test)}. <span class="ok">Error at 6 h ${fmt(r6.mae_cm, 1)} cm, 24 h ${fmt(r24.mae_cm, 1)} cm, 48 h ${fmt(r48.mae_cm, 1)} cm</span>, against ${fmt(r6.mae_persist_cm, 1)}, ${fmt(r24.mae_persist_cm, 1)} and ${fmt(r48.mae_persist_cm, 1)} cm for "no change". On rising rivers, 24 h error ${fmt(r24.mae_rises_cm, 0)} cm against ${fmt(r24.mae_rises_persist_cm, 0)} cm. The 80% range held ${fmt(r24.cover80 * 100)}% of the time at 24 h.`,
+      `<span class="mid">The test used the rain that actually fell.</span> With realistic forecast error added, the gain over "no change" falls to ${fmt(r24.skill_noisy_rain * 100)}% at 24 h and ${fmt(r48.skill_noisy_rain * 100)}% at 48 h: most useful for the next day. Not an official warning.`]);
+    if (carbon) rows.push(['Carbon kept in the ground',
+      `Hectares of bare peat that re-vegetated on bogs that also got wetter, times the drained-minus-rewetted emission difference.`,
+      `Factors taken unchanged from the IPCC 2013 Wetlands Supplement and Ireland's 2026 national inventory; three scenarios bracket the unknowns.`,
+      `<span class="mid">Indicative Tier 1 only.</span> Re-vegetation is a proxy for rewetting; water-table (dipwell) measurements would be needed for verification or carbon credits.`]);
+    if (impact?.trend_counts) rows.push(['Recovery trends and "bare peat under 5% by"',
+      `Least-squares line through each bog's growing-season medians (years with 2+ clear passes).`,
+      `Only labelled recovering or declining when the 95% confidence interval excludes zero and the change is big enough to matter (0.005 NDMI or 0.5 points of bare peat a year); the projected year carries its own range.`,
+      `Assumes the current rate continues, and recovery usually slows as it nears completion.`]);
+    if (fire) rows.push(['Fire weather',
+      `Canadian Forest Fire Weather Index from Open-Meteo noon weather at Edenderry; EFFIS danger classes.`,
+      `<span class="ok">Code reproduces the published reference case exactly</span> (Van Wagner 1987: FFMC 87.7, DMC 8.5, DC 19.0, FWI 10.1).`,
+      `Weather danger for one point, plus each bog's bare peat as fuel; not a fire-spread model.`]);
+    if (wildlife) rows.push(['Wildlife', `GBIF occurrence records since 2000 inside each bog outline.`, `Counts as published by GBIF on ${esc(wildlife.accessed)}.`, `Shows survey effort as much as presence; absence of records is not absence of species.`]);
+    $('evtable').querySelector('tbody').innerHTML = rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+  }
+
+  /* ---------- download (published page: through the viewer's save prompt) ---------- */
+  if (window.claude?.use) {
+    const dl = $('dl');
+    dl.addEventListener('click', async e => {
+      e.preventDefault();
+      const downloads = await window.claude.use('downloads');
+      if (!downloads) { $('dlnote').textContent = 'Downloading is not available in this view. Sign in to Claude to save the file.'; return; }
+      try {
+        const data = await fetch('data/bog_results.csv').then(r => r.text());
+        await downloads.save({filename: 'edenderry_bog_results.csv', data});
+        $('dlnote').textContent = '';
+      } catch (err) { $('dlnote').textContent = 'The file was not saved.'; }
+    });
+  }
+
+  /* ---------- tour ---------- */
+  const resetView = () => { k = 1; tx = ty = 0; apply(); };
+  const flyXY = (x, y, kk) => { const r = map.getBoundingClientRect(); k = kk; tx = r.width / 2 - x / W * r.width * k; ty = r.height / 2 - y / H * r.height * k; apply(); };
+  const bigC = carbon ? Object.entries(carbon.per_bog).sort((a, b) => b[1].counted_ha - a[1].counted_ha)[0] : null;
+  const bigB = bigC ? bogById(bigC[0]) : null;
+  const wildTop = wildlife?.bogs ? Object.entries(wild).sort((a, b) => b[1].notable.length - a[1].notable.length || b[1].records - a[1].records)[0] : null;
+  const wildB = wildTop ? bogById(wildTop[0]) : null;
+  const g14 = geo?.gauges?.find(g => g.id === '14004');
+  const tour = [
+    {h: `${bogs.length} bogs around one town`, p: `Edenderry sits in the middle of ${fmt(totalHa)} ha of raised bog, most of it milled for peat until 2020. Every outline here is watched from space.`, go: () => { setLayer('tc'); resetView(); }},
+    {h: 'Where the bogs got wetter', p: `Blue is wetter than in ${base}, brown is drier. ${wetter.length} of ${measured.length} bogs turned wetter, even though ${last} was the drier summer.`, go: () => { setLayer('chg'); resetView(); }},
+    bigB && {h: `${bigB.name}: bare peat going green`, p: `Drag the handle to compare. About ${fmt(bigC[1].counted_ha)} ha of bare peat here has re-vegetated and got wetter since ${base}.`, go: () => { setLayer('swipe'); flyTo(bigB); select(bigB.id, false); }},
+    nowDays.length && {h: 'Wetness today, between satellite passes', p: `Clouds hide the bogs most days, so a model trained on ${fmt(nowcast?.skill?.n || 0)} past readings estimates each bog's wetness from the weather. Press ▶ to run the last 30 days and the next 7.`, go: () => { setLayer('now'); resetView(); }},
+    g14 && river?.forecast && {h: 'The river that drains them', p: `The Figile at Clonbulloge is at ${fmt(river.now, 2)} m, with ${fmt(river.forecast[river.forecast.length - 1].p50, 2)} m expected in 48 hours. The forecast is in the "Right now" section.`, go: () => { setLayer('tc'); flyXY(g14.x, g14.y, 3); }},
+    wildB && {h: 'Life coming back', p: `${wildB.name} has records of ${wildTop[1].notable.map(n => n.name.toLowerCase()).slice(0, 4).join(', ')} and more: ${fmt(wildTop[1].species)} species in all.`, go: () => { setLayer('tc'); flyTo(wildB); select(wildB.id, false); }},
+  ].filter(Boolean);
+  let ti = 0;
+  function showTour() {
+    const s = tour[ti]; s.go();
+    $('tour').hidden = false;
+    $('tour').innerHTML = `<h3>${esc(s.h)}</h3><p>${esc(s.p)}</p><div class="nav"><span>${ti + 1} of ${tour.length}</span><button id="tclose">Close</button>${ti ? '<button id="tback">Back</button>' : ''}<button class="go" id="tnext">${ti < tour.length - 1 ? 'Next' : 'Finish'}</button></div>`;
+    $('tclose').onclick = () => { $('tour').hidden = true; };
+    if ($('tback')) $('tback').onclick = () => { ti--; showTour(); };
+    $('tnext').onclick = () => { if (ti < tour.length - 1) { ti++; showTour(); } else { $('tour').hidden = true; setLayer('tc'); resetView(); } };
+    $('tnext').focus({preventScroll: true});
+  }
+  $('tourbtn').onclick = () => { ti = 0; $('map').scrollIntoView({behavior: 'smooth', block: 'center'}); showTour(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tour').hidden) $('tour').hidden = true; });
+
+  $('built').textContent = live ? `Data built ${new Date(live.fetched.replace('Z', ':00Z')).toLocaleDateString('en-IE', {day: 'numeric', month: 'long', year: 'numeric'})}.` : '';
+});
+}
+</script>
+</body>
+</html>
